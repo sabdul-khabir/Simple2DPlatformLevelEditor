@@ -18,7 +18,24 @@ class LevelFileIO
 public:
    bool Write(const char* filename)
    {
-      todo;
+      FILE* fptr = NULL;
+      errno_t err = fopen_s(&fptr, filename, "wt");
+      if (err != 0)
+      {
+         return false;
+      }
+
+      curline = lines.size();
+
+      for (int i = 0; i < curline; i++)
+      {
+         fputs(lines[i].c_str(), fptr);
+      }
+      
+      fclose(fptr);
+      fptr = NULL;
+
+      return true;
    }
 
    bool Read(const char* filename)
@@ -35,9 +52,8 @@ public:
 
       char line_buffer[1024];
       // Read the file line by line using fgets()
-      while (fgets(line_buffer, 1024, fptr) != NULL) {
-         // Print the read line
-        // printf("%s", line_buffer);
+      while (fgets(line_buffer, 1024, fptr) != NULL) 
+      {
          lines.push_back(line_buffer);
       }
 
@@ -128,7 +144,26 @@ class LevelFile
 
    static void SaveGeometryDefinition(const GeometryDefinition& d, LevelFileIO& sr)
    {
-      todo
+      sr.SetInt(d.surface);
+
+      sr.SetInt(d.topLeftX); sr.SetInt(d.topLeftY);
+      sr.SetInt(d.width); sr.SetInt(d.height);
+      sr.SetInt(d.shape);
+      sr.SetFloat(d.scaleX); sr.SetFloat(d.scaleY); sr.SetInt(d.scalePoint);
+      sr.SetFloat(d.skewAngleX); sr.SetFloat(d.skewAngleY); sr.SetInt(d.skewPoint);
+      sr.SetFloat(d.rotAngle); sr.SetInt(d.rotPoint);
+
+      sr.SetInt(d.moving);
+
+      sr.SetInt(d.moveFuncX); sr.SetInt(d.moveIntervalX);
+      sr.SetDouble(d.moveAmplitudeX); sr.SetDouble(d.moveBaseX);
+      sr.SetDouble(d.moveCropLowerX); ; sr.SetDouble(d.moveCropUpperX);
+      sr.SetInt(d.moveCycleTypeX);
+
+      sr.SetInt(d.moveFuncY); sr.SetInt(d.moveIntervalY);
+      sr.SetDouble(d.moveAmplitudeY); sr.SetDouble(d.moveBaseY);
+      sr.SetDouble(d.moveCropLowerY); ; sr.SetDouble(d.moveCropUpperY);
+      sr.SetInt(d.moveCycleTypeY);
    }
 public:
    int playerStartX;
