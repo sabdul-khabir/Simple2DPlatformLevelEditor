@@ -12,6 +12,16 @@
 #define IDI_SIMPLE2DPLATFORMLEVELEDITOR			107
 #define IDI_SMALL				108
 #define IDC_SIMPLE2DPLATFORMLEVELEDITOR			109
+
+#define IDS_ModeToolbar                 131
+#define IDS_ActionsToolbar              132
+#define IDB_ActionsToolbar              132
+#define IDS_EditOptionsToolbar          133
+#define IDB_EditMode                    133
+#define IDB_EditOptions                 134
+#define IDS_EditModeToolbar             134
+#define IDB_ModeToolbar                 135
+
 #define IDC_MYICON				2
 #ifndef IDC_STATIC
 #define IDC_STATIC				-1
