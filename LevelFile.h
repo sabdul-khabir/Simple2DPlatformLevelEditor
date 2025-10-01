@@ -13,9 +13,18 @@ class LevelFileIO
    {
       const char* ptr = strrchr(lines[curline].c_str(), ':');
       if (ptr == NULL) return NULL;
+
+      curline++;
       return ptr + 1;
    }
+
+   void SetValue(const char* name, const std::string& value)
+   {
+      lines.push_back(std::string(name) + ":" + value);
+      curline++;
+   }
 public:
+   //Fill the lines array then call this to write them to a file
    bool Write(const char* filename)
    {
       FILE* fptr = NULL;
@@ -25,7 +34,7 @@ public:
          return false;
       }
 
-      curline = lines.size();
+      curline = static_cast<int>(lines.size());
 
       for (int i = 0; i < curline; i++)
       {
@@ -37,7 +46,7 @@ public:
 
       return true;
    }
-
+   //Read in lines that were written to a file
    bool Read(const char* filename)
    {
       FILE* fptr = NULL;
@@ -57,6 +66,8 @@ public:
          lines.push_back(line_buffer);
       }
 
+      curline = lines.size();
+
       fclose(fptr);
       fptr = NULL;
 
@@ -68,7 +79,6 @@ public:
       curline = 0;
    }
 
-
    int GetInt(void)
    {
       const char* p = GetValue();
@@ -77,9 +87,9 @@ public:
       return atoi(p);
    }
 
-   void SetInt(int i)
+   void SetInt(const char* name, int i)
    {
-      lines.push_back(std::to_string(i));
+      SetValue(name, std::to_string(i));
    }
 
    double GetDouble(void)
@@ -90,9 +100,9 @@ public:
       return atof(p);
    }
 
-   void SetDouble(double d)
+   void SetDouble(const char* name, double d)
    {
-      lines.push_back(std::to_string(d));
+      SetValue(name, std::to_string(d));
    }
 
    float GetFloat(void)
@@ -100,9 +110,9 @@ public:
       return (float)GetDouble();
    }
 
-   void SetFloat(float f)
+   void SetFloat(const char* name, float f)
    {
-      SetDouble(f);
+      SetDouble(name, f);
    }
 
    const char* GetString(void)
@@ -110,9 +120,9 @@ public:
       return GetValue();
    }
 
-   void SetString(const char* s)
+   void SetString(const char* name, const char* s)
    {
-      lines.push_back(s);
+      SetValue(name, s);
    }
 };
 
@@ -144,26 +154,26 @@ class LevelFile
 
    static void SaveGeometryDefinition(const GeometryDefinition& d, LevelFileIO& sr)
    {
-      sr.SetInt(d.surface);
+      sr.SetInt("surface", d.surface);
 
-      sr.SetInt(d.topLeftX); sr.SetInt(d.topLeftY);
-      sr.SetInt(d.width); sr.SetInt(d.height);
-      sr.SetInt(d.shape);
-      sr.SetFloat(d.scaleX); sr.SetFloat(d.scaleY); sr.SetInt(d.scalePoint);
-      sr.SetFloat(d.skewAngleX); sr.SetFloat(d.skewAngleY); sr.SetInt(d.skewPoint);
-      sr.SetFloat(d.rotAngle); sr.SetInt(d.rotPoint);
+      sr.SetInt("topLeftX", d.topLeftX); sr.SetInt("topLeftY", d.topLeftY);
+      sr.SetInt("width", d.width); sr.SetInt("height", d.height);
+      sr.SetInt("shape", d.shape);
+      sr.SetFloat("scaleX", d.scaleX); sr.SetFloat("scaleY", d.scaleY); sr.SetInt("scalePoint", d.scalePoint);
+      sr.SetFloat("skewAngleX", d.skewAngleX); sr.SetFloat("skewAngleY", d.skewAngleY); sr.SetInt("skewPoint", d.skewPoint);
+      sr.SetFloat("rotAngle", d.rotAngle); sr.SetInt("rotPoint", d.rotPoint);
 
-      sr.SetInt(d.moving);
+      sr.SetInt("moving", d.moving);
 
-      sr.SetInt(d.moveFuncX); sr.SetInt(d.moveIntervalX);
-      sr.SetDouble(d.moveAmplitudeX); sr.SetDouble(d.moveBaseX);
-      sr.SetDouble(d.moveCropLowerX); ; sr.SetDouble(d.moveCropUpperX);
-      sr.SetInt(d.moveCycleTypeX);
+      sr.SetInt("moveFuncX", d.moveFuncX); sr.SetInt("moveIntervalX", d.moveIntervalX);
+      sr.SetDouble("moveAmplitudeX", d.moveAmplitudeX); sr.SetDouble("moveBaseX", d.moveBaseX);
+      sr.SetDouble("moveCropLowerX", d.moveCropLowerX); ; sr.SetDouble("moveCropUpperX", d.moveCropUpperX);
+      sr.SetInt("moveCycleTypeX", d.moveCycleTypeX);
 
-      sr.SetInt(d.moveFuncY); sr.SetInt(d.moveIntervalY);
-      sr.SetDouble(d.moveAmplitudeY); sr.SetDouble(d.moveBaseY);
-      sr.SetDouble(d.moveCropLowerY); ; sr.SetDouble(d.moveCropUpperY);
-      sr.SetInt(d.moveCycleTypeY);
+      sr.SetInt("moveFuncY", d.moveFuncY); sr.SetInt("moveIntervalY", d.moveIntervalY);
+      sr.SetDouble("moveAmplitudeY", d.moveAmplitudeY); sr.SetDouble("moveBaseY", d.moveBaseY);
+      sr.SetDouble("moveCropLowerY", d.moveCropLowerY); ; sr.SetDouble("moveCropUpperY", d.moveCropUpperY);
+      sr.SetInt("moveCycleTypeY", d.moveCycleTypeY);
    }
 public:
    int playerStartX;
@@ -178,22 +188,23 @@ public:
    {
       LevelFileIO sr;
 
-      sr.SetInt(version);
-      sr.SetInt(playerStartX);
-      sr.SetInt(playerStartY);
+      sr.SetInt("version", version);
+      sr.SetInt("playerStartX", playerStartX);
+      sr.SetInt("playerStartY", playerStartY);
 
-      sr.SetInt(numWorldObjects);
+      sr.SetInt("numWorldObjects", numWorldObjects);
       for (int i = 0; i < numWorldObjects; i++)
       {
          auto def = defs[i];
          SaveGeometryDefinition(def, sr);
       }
 
-      sr.SetString(backgroundFilename);
-      sr.SetString(mediumgroundFilename);
+      sr.SetString("backgroundFilename", backgroundFilename);
+      sr.SetString("mediumgroundFilename", mediumgroundFilename);
 
       return sr.Write(filename);
    }
+
    bool Load(const char* filename)
    {
       LevelFileIO sr;
@@ -217,5 +228,7 @@ public:
 
       strcpy_s(backgroundFilename, 1000, sr.GetString());
       strcpy_s(mediumgroundFilename, 1000, sr.GetString());
+
+      return true;
    }
 };

@@ -74,28 +74,6 @@ typedef struct {
 
 private:
 
-	//void serialize(Archive &ar, const unsigned int version)
-	//{
-	//	ar & surface;
-	//	ar & topLeftX; ar & topLeftY; ar & width; ar & height; ar & shape;
-	//	ar & scaleX; ar & scaleY; ar & scalePoint;
-	//	ar & skewAngleX; ar & skewAngleY; ar & skewPoint;
-	//	ar & rotAngle; ar & rotPoint;
-
-	//	if (version == 0)
-	//	{
-	//		int junk;
-	//		for (int i = 0; i < 100; i++)
-	//		{
-	//			ar & junk;
-	//			ar & junk;
-	//		}
-	//	}
-
-	//	ar & moving;
-	//	ar & moveFuncX; ar & moveIntervalX; ar & moveAmplitudeX; ar & moveBaseX; ar & moveCropLowerX; ar & moveCropUpperX; ar & moveCycleTypeX;
-	//	ar & moveFuncY; ar & moveIntervalY; ar & moveAmplitudeY; ar & moveBaseY; ar & moveCropLowerY; ar & moveCropUpperY; ar & moveCycleTypeY;
-	//}
 
 } GeometryDefinition;
 

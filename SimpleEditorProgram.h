@@ -90,6 +90,7 @@ struct Platform {
 // Main application class
 class SimpleEditorProgram : public SimpleRender
 {
+public:
 	// API entry points
 	bool SetupResources();
 	void DrawScene();
@@ -110,11 +111,11 @@ class SimpleEditorProgram : public SimpleRender
 	SurfaceConstraints constraints[SurfaceTypes];
 
 	// The sprite to use for the player
-	Image* player;
+	Image player;
 
 	// The background and 'mediumground' images
-	Image* background;
-	Image* mediumground;
+	Image background;
+	Image mediumground;
 
 	// All the landscape objects (platforms and walls)
 	std::deque<Platform> worldObjects;

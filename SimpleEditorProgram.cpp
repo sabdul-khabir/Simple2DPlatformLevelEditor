@@ -162,7 +162,8 @@ bool SimpleEditorProgram::SetupResources()
 		wcscpy_s(GeomTypes[i], 20, constraints[i].name);
 	}
 
-	hwndSelectGeom = windows.CreateDropdownList(hwndMainRebar, SurfaceTypes, GeomTypes, 0);
+	hwndSelectGeom = windows.
+		CreateDropdownList(hwndMainRebar, SurfaceTypes, (const TCHAR**) & GeomTypes[0], 0);
 
 	windows.AddRebarBand(hwndMainRebar, hwndSelectGeom, 150, 24);
 
@@ -962,7 +963,7 @@ void SimpleEditorProgram::UpdateWindowTitle()
 void SimpleEditorProgram::DrawScene()
 {
 	// Draw the background
-	background->Draw(0, 0);
+	background.Draw(0, 0);
 
 	// Set scroll amount
 	D2D1_POINT_2L scroll = snapToGrid(scrollX, scrollY);
@@ -1004,7 +1005,7 @@ void SimpleEditorProgram::DrawScene()
 	}
 
 	// Draw the player
-	player->Draw(static_cast<int>(playerStartX), static_cast<int>(playerStartY));
+	player.Draw(static_cast<int>(playerStartX), static_cast<int>(playerStartY));
 
 	// Draw the grid if needed
 	SetBrush(Colour::SlateGray);

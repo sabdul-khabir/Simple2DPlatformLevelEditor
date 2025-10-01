@@ -2,17 +2,16 @@
 #include "framework.h"
 #include <dwrite.h>
 #include <d2d1.h>
-// Include all GLM core / GLSL features
-#include <glm/glm.hpp> // vec2, vec3, mat4, radians
 
-// Include all GLM extensions
-#include <glm/ext.hpp> // perspective, translate, rotate
-// A transformation point
-enum GeometryTransformPoint
-{
-   PointCenter, PointTopLeft, PointTopRight, PointBottomLeft, PointBottomRight
-};
+#include "SimpleGeometry.h"
+
+
 typedef double(*Simple2DAnimFunc)(double);
+// Type required by animation functions
+// Animation functions should return a value between -1 and 1
+// which is multiplied by intervalMs and added to base to get the final result
+//typedef std::function<double(double)> Simple2DAnimFunc;
+
 class Animation 
 {
 public:
@@ -77,26 +76,7 @@ class ImageBrush
 
 };
 
-class SimpleGeometry
-{
 
-public:
-	void SetTransform(glm::mat4);
-	glm::mat4 Scale(float x, float y, GeometryTransformPoint point);
-	glm::mat4 Skew(float x, float y, GeometryTransformPoint point);
-	glm::mat4 Rotate(float angle, GeometryTransformPoint point);
-	glm::mat4 Move(int x, int y);
-
-
-	// Make sure tiles render aligned to geometry shape
-	void SetAutoAdjustBrushTransform(bool auto_adjust);
-
-
-	D2D1_RECT_F GetBounds(void);
-	D2D1_RECT_F GetBounds(glm::mat4);
-	bool ContainsPoint(int x, int y);
-	void Fill(void);
-};
 
 enum Colour
 {
@@ -119,10 +99,11 @@ public:
 	int ResolutionX;
 	int ResolutionY;
 	PWSTR WindowName;
+	HWND WindowHandle;
 
-	Image* MakeImageA(const char* image);
-	Image* MakeImage(const TCHAR* image);
-	ImageBrush MakeBrush(Image* pImage, D2D1_EXTEND_MODE hmode, D2D1_EXTEND_MODE vmode = D2D1_EXTEND_MODE::D2D1_EXTEND_MODE_CLAMP);
+	Image MakeImageA(const char* image);
+	Image MakeImage(const TCHAR* image);
+	ImageBrush MakeBrush(Image pImage, D2D1_EXTEND_MODE hmode, D2D1_EXTEND_MODE vmode = D2D1_EXTEND_MODE::D2D1_EXTEND_MODE_CLAMP);
    SimpleGeometry MakeRectangleGeometry(int width, int height);
 
 	HWND GetWindow(void);
@@ -136,7 +117,7 @@ public:
 
 	TextAsset MakeTextFormat(const TCHAR* font, float size, DWRITE_TEXT_ALIGNMENT align = DWRITE_TEXT_ALIGNMENT::DWRITE_TEXT_ALIGNMENT_LEADING);
 	void SetTextFormat(TextAsset);
-	void Text(int x, int y, const char* text, Colour c = Colour::Black, void* p, int rightBounds, int bottomBounds);
+	void Text(int x, int y, const char* text, Colour c = Colour::Black, void* p = nullptr, int rightBounds=0, int bottomBounds=0);
 
 	void DrawRectangle(int left, int top, int right, int bottom);
 	void FillRoundedRectangleWH(int left, int top, int width, int height, int rx, int ry);

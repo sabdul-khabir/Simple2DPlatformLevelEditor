@@ -1,8 +1,9 @@
 // Simple2DPlatformLevelEditor.cpp : Defines the entry point for the application.
 //
-
+#include <windowsx.h>
 #include "framework.h"
 #include "Simple2DPlatformLevelEditor.h"
+#include "SimpleEditorProgram.h"
 
 #define MAX_LOADSTRING 100
 
@@ -10,6 +11,7 @@
 HINSTANCE hInst;                                // current instance
 WCHAR szTitle[MAX_LOADSTRING];                  // The title bar text
 WCHAR szWindowClass[MAX_LOADSTRING];            // the main window class name
+SimpleEditorProgram gSimpleEditor;
 
 // Forward declarations of functions included in this code module:
 ATOM                MyRegisterClass(HINSTANCE hInstance);
@@ -30,6 +32,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     // Initialize global strings
     LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
     LoadStringW(hInstance, IDC_SIMPLE2DPLATFORMLEVELEDITOR, szWindowClass, MAX_LOADSTRING);
+
+    //gSimpleEditor.SetWindowTitle(szTitle);
+    gSimpleEditor.SetWindowName(szWindowClass);
+    gSimpleEditor.ResolutionX = 640;
+    gSimpleEditor.ResolutionY = 480;
+
     MyRegisterClass(hInstance);
 
     // Perform application initialization:
@@ -41,6 +49,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_SIMPLE2DPLATFORMLEVELEDITOR));
 
     MSG msg;
+    gSimpleEditor.SetWindowName(L"SimplePlatformer Level Editor by Katy Coe");
+    gSimpleEditor.SetBackgroundColour(Colour::Black);
+    gSimpleEditor.SetResizableWindow(false);
+    gSimpleEditor.SetupResources();
 
     // Main message loop:
     while (GetMessage(&msg, nullptr, 0, 0))
@@ -50,6 +62,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
+
+        gSimpleEditor.DrawScene();
     }
 
     return (int) msg.wParam;
@@ -108,6 +122,8 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
    ShowWindow(hWnd, nCmdShow);
    UpdateWindow(hWnd);
 
+   gSimpleEditor.WindowHandle = hWnd;
+
    return TRUE;
 }
 
@@ -123,8 +139,57 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 //
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
+   if (gSimpleEditor.OnWindowsMessage(hWnd, message, wParam, lParam))
+   {
+      return 0;
+   }
+
     switch (message)
     {
+       // Mouse clicks
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONUP:
+    case WM_MBUTTONDOWN:
+    case WM_MBUTTONUP:
+    case WM_RBUTTONDOWN:
+    case WM_RBUTTONUP:
+    case WM_XBUTTONDOWN:
+    case WM_XBUTTONUP:
+    {
+
+       // Get absolute mouse co-ordinates relative to top-left corner of application window
+       int x = GET_X_LPARAM(lParam);
+       int y = GET_Y_LPARAM(lParam);
+
+       // Convert them to co-ordinates relative to the render target child window
+       //x -= pSimple2D->RenderTargetX;
+       //y -= pSimple2D->RenderTargetY;
+       //x = static_cast<int>(static_cast<float>(x) / (static_cast<float>(pSimple2D->RenderTargetW) / pSimple2D->ResolutionX));
+       //y = static_cast<int>(static_cast<float>(y) / (static_cast<float>(pSimple2D->RenderTargetH) / pSimple2D->ResolutionY));
+
+       gSimpleEditor.OnMouseButton(message, x, y, wParam);
+    }
+    break;
+    case WM_MOUSEMOVE:
+    {
+       // Get absolute mouse co-ordinates relative to top-left corner of application window
+       int x = GET_X_LPARAM(lParam);
+       int y = GET_Y_LPARAM(lParam);
+
+       // Convert them to co-ordinates relative to the render target child window
+       //x -= pSimple2D->RenderTargetX;
+       //y -= pSimple2D->RenderTargetY;
+       //x = static_cast<int>(static_cast<float>(x) / (static_cast<float>(pSimple2D->RenderTargetW) / pSimple2D->ResolutionX));
+       //y = static_cast<int>(static_cast<float>(y) / (static_cast<float>(pSimple2D->RenderTargetH) / pSimple2D->ResolutionY));
+
+       gSimpleEditor.OnMouseMove(x, y, wParam);
+    }
+    break;
+    case WM_KEYDOWN:
+          {
+             gSimpleEditor.OnKeyDown(static_cast<int>(wParam), LOWORD(lParam), static_cast<bool>((lParam >> 30) & 1));
+          }
+    break;
     case WM_COMMAND:
         {
             int wmId = LOWORD(wParam);
