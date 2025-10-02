@@ -257,7 +257,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 			// Snap geometry to grid if needed at end of transform operation
 			if (selectedGeom)
 			{
-				D2D1_RECT_F b = selectedGeom->geom.GetBounds();
+				D2D1_RECT_F b = { 0,0,0,0 };// = selectedGeom->geom.GetBounds(); todo
 				D2D1_POINT_2L g = snapToGrid(static_cast<int>(b.left), static_cast<int>(b.top));
 
 				selectedGeom->def.topLeftX += g.x - static_cast<int>(b.left);
@@ -276,7 +276,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		// Don't undo selection if we are still in the bounding box of the selected object
 		if (selectedGeom)
 		{
-			D2D1_RECT_F b = selectedGeom->geom.GetBounds();
+			D2D1_RECT_F b = { 0,0,0,0 };// = selectedGeom->geom.GetBounds(); todo
 			if (b.left <= x && b.right >= x && b.top <= y && b.bottom >= y)
 				return true;
 		}
@@ -302,7 +302,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 
 		for (auto it = worldObjects.begin(); it != worldObjects.end(); it++)
 		{
-			D2D1_RECT_F rect = (*it).geom.GetBounds();
+			D2D1_RECT_F rect = { 0,0,0,0 };// = (*it).geom.GetBounds(); todo
 
 			if (rect.left <= x && rect.right >= x && rect.top <= y && rect.bottom >= y)
 			{
@@ -448,7 +448,7 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 		D2D1_POINT_2L update = snapToGrid(tdX, tdY);
 
 		// First frame of movement may require snapping the bounds as well
-		D2D1_RECT_F b = selectedGeom->geom.GetBounds();
+		D2D1_RECT_F b = { 0,0,0,0 };// = selectedGeom->geom.GetBounds(); todo
 		D2D1_POINT_2L snapBounds = snapToGrid(static_cast<int>(b.left), static_cast<int>(b.top));
 
 		// Update object definition
@@ -972,7 +972,7 @@ void SimpleEditorProgram::DrawScene()
 	// Draw the landscape objects
 	for (auto it = worldObjects.begin(); it != worldObjects.end(); it++)
 	{
-		D2D1_RECT_F bounds = it->geom.GetBounds(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
+		D2D1_RECT_F bounds = { 0,0,0,0 };//todo = it->geom.GetBounds(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
 
 		if (bounds.left < -scroll.x + ResolutionX && bounds.right >= -scroll.x
 			&& bounds.top < -scroll.y + ResolutionY && bounds.bottom >= -scroll.y)
@@ -1042,7 +1042,7 @@ void SimpleEditorProgram::DrawScene()
 	// (geometry)
 	if (selectedGeom)
 	{
-		D2D1_RECT_F b = selectedGeom->geom.GetBounds(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
+		D2D1_RECT_F b = { 0,0,0,0 };//TODO = selectedGeom->geom.GetBounds(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
 
 		DrawRectangle(static_cast<int>(b.left), static_cast<int>(b.top), static_cast<int>(b.right), static_cast<int>(b.bottom));
 		DrawRectangle(static_cast<int>(b.left) - 1, static_cast<int>(b.top) - 1, static_cast<int>(b.right) + 1, static_cast<int>(b.bottom) + 1);

@@ -5,6 +5,8 @@
 // Include all GLM extensions
 #include <glm/ext.hpp> // perspective, translate, rotate
 
+#include "olcUTIL_Geometry2D.h"
+
 // Relative drawing start co-ordinates
 enum GeometryDrawStart { Default, TopLeft, Center, Assigned };
 
@@ -17,8 +19,45 @@ enum GeometryTransformPoint
 
 class SimpleGeometry
 {
+public:
+	// Fill types
+	enum FillType { Filled, Hollow };
+
+	// Figure fill types
+	enum FigureFillType { Winding, Alternate };
+
+	// Path types
+	enum PathType { Open, Closed };
+
+private:
+	// The fill type
+	FillType fillType;
+
+	// The default relative drawing start co-ordinate type
+	GeometryDrawStart relativeDrawPos;
+
+	// The default stroke width
+	float defaultStrokeWidth;
+
+	// True to auto-adjust brush to have the same transform as the geometry
+	bool autoAdjustBrush;
+
+	olc::utils::geom2d::rect<float> geo;
+	glm::mat4 transform;
+
+	glm::vec3 GetTransformPoint(const GeometryTransformPoint point);
 
 public:
+
+	SimpleGeometry() {}
+	SimpleGeometry(olc::utils::geom2d::rect<float> rc, FillType ft = FillType::Filled) :
+		geo(rc) , 
+		fillType(ft), 
+		transform(glm::mat4(1.0f)), 
+		autoAdjustBrush(false), 
+		defaultStrokeWidth(1.0f),
+		relativeDrawPos(Default){}
+
 	void SetTransform(glm::mat4);
 	glm::mat4 Scale(float x, float y, GeometryTransformPoint point);
 	glm::mat4 Skew(float x, float y, GeometryTransformPoint point);
@@ -28,8 +67,8 @@ public:
 
 	// Make sure tiles render aligned to geometry shape
 	void SetAutoAdjustBrushTransform(bool auto_adjust);
-
-	D2D1_RECT_F GetBounds(glm::mat4 d = glm::mat4(1.0f));
+	olc::utils::geom2d::rect<float> GetBounds(glm::mat4& d);
+	//D2D1_RECT_F GetBounds(glm::mat4 mat)
 	bool ContainsPoint(int x, int y);
 	void Fill(void);
 };

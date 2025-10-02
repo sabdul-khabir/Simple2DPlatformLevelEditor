@@ -68,7 +68,7 @@ public:
 class Image
 {
 public:
-	void Draw(int x, int y);
+	void Draw(int x, int y) {}
 };
 
 class ImageBrush
