@@ -68,11 +68,25 @@ public:
 class Image
 {
 public:
+	Image() :hBitmap(NULL) {}
+
+	HBITMAP hBitmap;
+	HBRUSH hBrush;
 	void Draw(int x, int y) {}
+
+	void CleanupBitmap(void)
+	{
+		DeleteObject(hBitmap);
+		hBitmap = NULL;
+	}
 };
 
 class ImageBrush
 {
+public:
+	HBRUSH hBrush;
+
+	ImageBrush() :hBrush(NULL) {}
 
 };
 

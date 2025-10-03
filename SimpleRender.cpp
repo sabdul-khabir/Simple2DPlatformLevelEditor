@@ -1,22 +1,63 @@
 #include "SimpleRender.h"
+#include "Resource.h"
 
 using namespace olc::utils::geom2d;
 
 Image SimpleRender::MakeImageA(const char* image)
 {
 	Image i;
-	return i;
+
+	HINSTANCE hInstance = GetModuleHandle(NULL); // Get instance handle of the current module
+	//HRSRC  imageResHandle = FindResource(hInstance, image, MAKEINTRESOURCE(2));
+	HBITMAP hBitmap = LoadBitmapA(hInstance, image);
+	if (hBitmap == NULL)
+	{
+		return i;
+	}
+	i.hBitmap = hBitmap;
+
+	return i;//todo stub
 }
 
 Image SimpleRender::MakeImage(const TCHAR* image)
 {
+#if 0
+	HBITMAP hBitmap = (HBITMAP)LoadImage(
+		hInstance,
+		MAKEINTRESOURCE(IDB_MYBITMAP),
+		IMAGE_BITMAP,
+		0, // Desired width (0 for default)
+		0, // Desired height (0 for default)
+		LR_DEFAULTCOLOR // Or other flags like LR_CREATEDIBSECTION
+	);
+#endif
 	Image i;
+
+	HINSTANCE hInstance = GetModuleHandle(NULL); // Get instance handle of the current module
+	//HRSRC  imageResHandle = FindResource(hInstance, image, MAKEINTRESOURCE(2));
+	HBITMAP hBitmap = LoadBitmap(hInstance, image);
+	if (hBitmap == NULL)
+	{
+		return i;
+	}
+	i.hBitmap = hBitmap;
+
 	return i;//todo stub
 }
-
+//HBRUSH blueBrush = CreateSolidBrush(RGB(0, 0, 255));
 ImageBrush SimpleRender::MakeBrush(Image image, D2D1_EXTEND_MODE hmode, D2D1_EXTEND_MODE vmode)
 {
 	ImageBrush ib;
+
+	HBRUSH hBrush = CreatePatternBrush(image.hBitmap);
+	if (hBrush == NULL) {
+		// Handle error
+
+		return ib;
+	}
+
+	ib.hBrush = hBrush;
+
 	return ib;//todo
 }
 
