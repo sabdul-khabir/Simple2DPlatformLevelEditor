@@ -3,44 +3,65 @@
 
 using namespace olc::utils::geom2d;
 
-Image SimpleRender::MakeImageA(const char* image)
+Image SimpleRender::MakeImage(const TCHAR* image)
 {
 	Image i;
 
 	HINSTANCE hInstance = GetModuleHandle(NULL); // Get instance handle of the current module
 	//HRSRC  imageResHandle = FindResource(hInstance, image, MAKEINTRESOURCE(2));
-	HBITMAP hBitmap = LoadBitmapA(hInstance, image);
-	if (hBitmap == NULL)
-	{
-		return i;
-	}
-	i.hBitmap = hBitmap;
-
-	return i;//todo stub
-}
-
-Image SimpleRender::MakeImage(const TCHAR* image)
-{
-#if 0
 	HBITMAP hBitmap = (HBITMAP)LoadImage(
 		hInstance,
-		MAKEINTRESOURCE(IDB_MYBITMAP),
+		image,
 		IMAGE_BITMAP,
 		0, // Desired width (0 for default)
 		0, // Desired height (0 for default)
-		LR_DEFAULTCOLOR // Or other flags like LR_CREATEDIBSECTION
+		LR_DEFAULTCOLOR | LR_LOADFROMFILE | LR_CREATEDIBSECTION// Or other flags like LR_CREATEDIBSECTION
 	);
-#endif
-	Image i;
 
-	HINSTANCE hInstance = GetModuleHandle(NULL); // Get instance handle of the current module
-	//HRSRC  imageResHandle = FindResource(hInstance, image, MAKEINTRESOURCE(2));
-	HBITMAP hBitmap = LoadBitmap(hInstance, image);
 	if (hBitmap == NULL)
 	{
+		_tprintf(L"LoadImage failed image:%s (%d)\n", image, GetLastError());
+		const int BUFSIZE = 1000;
+		DWORD  retval = 0;
+		BOOL   success;
+		TCHAR  buffer[BUFSIZE] = TEXT("");
+		TCHAR  buf[BUFSIZE] = TEXT("");
+		TCHAR** lppPart = { NULL };
+		retval = GetFullPathName(image,
+			BUFSIZE,
+			buffer,
+			lppPart);
+
+		if (retval == 0)
+		{
+			// Handle an error condition.
+			char abuf[1024];
+			sprintf_s(abuf, "GetFullPathName failed (%d)\n", GetLastError());
+			OutputDebugStringA(abuf);
+			//return i;
+		}
+		else
+		{
+			wchar_t wbuf[1024];
+			_stprintf_s(wbuf, TEXT("The full path name is:  %s\n"), buffer);
+			OutputDebugString(wbuf);
+			if (lppPart != NULL && *lppPart != 0)
+			{
+				_stprintf_s(wbuf, TEXT("The final component in the path name is:  %s\n"), *lppPart);
+				OutputDebugString(wbuf);
+			}
+		}
+		OutputDebugString(L"SimpleRender::MakeImage - Error loading: ");
+		OutputDebugString(image);
+		OutputDebugString(L"\n");
 		return i;
 	}
+
 	i.hBitmap = hBitmap;
+
+	OutputDebugString(L"SimpleRender::MakeImage - Loading OK: ");
+	OutputDebugString(image);
+	OutputDebugString(L"\n");
 
 	return i;//todo stub
 }

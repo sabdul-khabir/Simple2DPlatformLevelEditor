@@ -17,17 +17,17 @@ SimpleEditorProgram::SimpleEditorProgram()
 	sharedTools = SharedTools(this);
 
 	// Load graphics
-	surfaces[Normal].tile = MakeBrush(MakeImage(L"tile.png"), D2D1_EXTEND_MODE_WRAP);
-	surfaces[Frictionless].tile = MakeBrush(MakeImage(L"ice-tile.png"), D2D1_EXTEND_MODE_WRAP);
-	surfaces[Sticky].tile = MakeBrush(MakeImage(L"glue-tile.png"), D2D1_EXTEND_MODE_WRAP);
-	surfaces[Ladder].tile = MakeBrush(MakeImage(L"ladder.png"), D2D1_EXTEND_MODE_CLAMP, D2D1_EXTEND_MODE_WRAP);
-	surfaces[JumpThrough].tile = MakeBrush(MakeImage(L"thru-tile.png"), D2D1_EXTEND_MODE_WRAP);
+	surfaces[Normal].tile = MakeBrush(MakeImage(L"tile.bmp"), D2D1_EXTEND_MODE_WRAP);
+	surfaces[Frictionless].tile = MakeBrush(MakeImage(L"ice-tile.bmp"), D2D1_EXTEND_MODE_WRAP);
+	surfaces[Sticky].tile = MakeBrush(MakeImage(L"glue-tile.bmp"), D2D1_EXTEND_MODE_WRAP);
+	surfaces[Ladder].tile = MakeBrush(MakeImage(L"ladder.bmp"), D2D1_EXTEND_MODE_CLAMP, D2D1_EXTEND_MODE_WRAP);
+	surfaces[JumpThrough].tile = MakeBrush(MakeImage(L"thru-tile.bmp"), D2D1_EXTEND_MODE_WRAP);
 
-	player = MakeImage(L"stickman.png");
+	player = MakeImage(L"stickman.bmp");
 
 	// Set default background filenames
-	wcscpy_s(backgroundFilename, L"bg.png");
-	wcscpy_s(mediumgroundFilename, L"mg.png");
+	wcscpy_s(backgroundFilename, L"bg.bmp");
+	wcscpy_s(mediumgroundFilename, L"mg.bmp");
 
 	background = MakeImage(backgroundFilename);
 	mediumground = MakeImage(mediumgroundFilename);

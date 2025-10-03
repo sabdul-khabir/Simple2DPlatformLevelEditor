@@ -115,7 +115,6 @@ public:
 	PWSTR WindowName;
 	HWND WindowHandle;
 
-	Image MakeImageA(const char* image);
 	Image MakeImage(const TCHAR* image);
 	ImageBrush MakeBrush(Image pImage, D2D1_EXTEND_MODE hmode, D2D1_EXTEND_MODE vmode = D2D1_EXTEND_MODE::D2D1_EXTEND_MODE_CLAMP);
    SimpleGeometry MakeRectangleGeometry(int width, int height);
