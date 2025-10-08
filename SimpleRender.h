@@ -68,16 +68,51 @@ public:
 class Image
 {
 public:
-	Image() :hBitmap(NULL) {}
+	Image() :hBitmap(NULL), name(NULL), hBrush(NULL) {}
 
 	HBITMAP hBitmap;
 	HBRUSH hBrush;
-	void Draw(int x, int y) {}
+	int width;
+	int height;
+	const TCHAR* name;
+
+	//// memory DC should be compatible with the target HD
+	void Draw(HDC targetHDC, int x, int y)
+	{
+		if (hBitmap != NULL)
+		{
+			// Create a memory DC compatible with the target HDC
+			HDC memDC = CreateCompatibleDC(targetHDC);
+			if (!memDC) {
+				//MessageBox(NULL, "Failed to create memory DC.", "Error", MB_ICONERROR);
+				return;
+			}
+
+
+			// Select the HBITMAP into the memory DC
+			HBITMAP oldBitmap = (HBITMAP)SelectObject(memDC, hBitmap);
+			if (!oldBitmap) {
+				//MessageBox(NULL, "Failed to select HBITMAP into memory DC.", "Error", MB_ICONERROR);
+				DeleteDC(memDC);
+				return;
+			}
+
+			// Transfer the bitmap from the memory DC to the target HDC
+			if (!BitBlt(targetHDC, x, y, width, height, memDC, 0, 0, SRCCOPY)) {
+				//MessageBox(NULL, "Failed to draw the bitmap.", "Error", MB_ICONERROR);
+			}
+
+			// Clean up: Restore the original bitmap and delete the memory DC
+			SelectObject(memDC, oldBitmap);
+			DeleteDC(memDC);
+		}
+	}
 
 	void CleanupBitmap(void)
 	{
 		DeleteObject(hBitmap);
 		hBitmap = NULL;
+		name = NULL;
 	}
 };
 
@@ -85,20 +120,25 @@ class ImageBrush
 {
 public:
 	HBRUSH hBrush;
+	HBRUSH hOldBrush;
 
-	ImageBrush() :hBrush(NULL) {}
+	ImageBrush() :hBrush(NULL), hOldBrush(NULL) {}
+	void MakeBrushCurrent(HDC hdc)
+	{
+		// Select the brush into the device context
+		hOldBrush = (HBRUSH)SelectObject(hdc, hBrush);
+	}
 
-};
-
-
-
-enum Colour
-{
-	SlateGray,
-	Yellow, 
-	White,
-	Black,
-	LightBlue
+	void CleanupBrush(HDC hdc)
+	{
+		if (hOldBrush != NULL)
+		{
+			// Restore the old brush and clean up
+			SelectObject(hdc, hOldBrush);
+		}
+		DeleteObject(hBrush);
+		hBrush = NULL;
+	}
 };
 
 class TextAsset
@@ -117,6 +157,7 @@ public:
 
 	Image MakeImage(const TCHAR* image);
 	ImageBrush MakeBrush(Image pImage, D2D1_EXTEND_MODE hmode, D2D1_EXTEND_MODE vmode = D2D1_EXTEND_MODE::D2D1_EXTEND_MODE_CLAMP);
+	ImageBrush MakeBrush(Colour c);
    SimpleGeometry MakeRectangleGeometry(int width, int height);
 
 	HWND GetWindow(void);
@@ -125,8 +166,8 @@ public:
 	void SetBackgroundColour(Colour);
 	void SetResizableWindow(bool isResizable);
 
-	void SetBrush(ImageBrush);
-	void SetBrush(Colour);
+	ImageBrush SetBrush(ImageBrush,HDC);
+	ImageBrush SetBrush(Colour,HDC);
 
 	TextAsset MakeTextFormat(const TCHAR* font, float size, DWRITE_TEXT_ALIGNMENT align = DWRITE_TEXT_ALIGNMENT::DWRITE_TEXT_ALIGNMENT_LEADING);
 	void SetTextFormat(TextAsset);

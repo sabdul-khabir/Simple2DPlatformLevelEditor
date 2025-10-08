@@ -45,6 +45,9 @@
     <ClInclude Include="SimpleGeometry.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="SimpleColour.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Simple2DPlatformLevelEditor.cpp">
@@ -63,6 +66,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="SimpleGeometry.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="SimpleColour.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

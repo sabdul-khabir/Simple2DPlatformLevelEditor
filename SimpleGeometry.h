@@ -6,6 +6,8 @@
 #include <glm/ext.hpp> // perspective, translate, rotate
 
 #include "olcUTIL_Geometry2D.h"
+#include <windows.h>
+#include "SimpleColour.h"
 
 // Relative drawing start co-ordinates
 enum GeometryDrawStart { Default, TopLeft, Center, Assigned };
@@ -70,5 +72,5 @@ public:
 	olc::utils::geom2d::rect<float> GetBounds(glm::mat4& d);
 	//D2D1_RECT_F GetBounds(glm::mat4 mat)
 	bool ContainsPoint(int x, int y);
-	void Fill(void);
+	void Fill(HDC);
 };

@@ -42,7 +42,6 @@ SimpleEditorProgram::SimpleEditorProgram()
 		constraints[i].maxY = 80;
 		constraints[i].stepX = 80;
 		constraints[i].stepY = 80;
-		constraints[i].scaleX = 0.25f;
 		constraints[i].scaleY = 0.25f;
 		constraints[i].allowChangeFrom = constraints[i].allowChangeTo = true;
 	}
@@ -962,8 +961,10 @@ void SimpleEditorProgram::UpdateWindowTitle()
 // Render the game world
 void SimpleEditorProgram::DrawScene()
 {
+	HDC hdcWindow = GetDC(WindowHandle);
+
 	// Draw the background
-	background.Draw(0, 0);
+	background.Draw(hdcWindow, 0, 0);
 
 	// Set scroll amount
 	D2D1_POINT_2L scroll = snapToGrid(scrollX, scrollY);
@@ -977,15 +978,15 @@ void SimpleEditorProgram::DrawScene()
 		if (bounds.left < -scroll.x + ResolutionX && bounds.right >= -scroll.x
 			&& bounds.top < -scroll.y + ResolutionY && bounds.bottom >= -scroll.y)
 		{
-			SetBrush(surfaces[it->def.surface].tile);
-			it->geom.Fill();
+			SetBrush(surfaces[it->def.surface].tile, hdcWindow);
+			it->geom.Fill(hdcWindow);
 
 			// Show movement indicators if the geometry can move
 			if (it->def.moving)
 			{
 				GeometryDefinition& d = it->def;
 
-				SetBrush(Colour::LightBlue);
+				SetBrush(Colour::LightBlue, hdcWindow);
 				FillRoundedRectangleWH(static_cast<int>(d.topLeftX + d.moveBaseX - 5), d.topLeftY - 5, 10, 10, 5, 5);
 				FillRoundedRectangleWH(d.topLeftX - 5, static_cast<int>(d.topLeftY + d.moveBaseY - 5), 10, 10, 5, 5);
 
@@ -1005,10 +1006,10 @@ void SimpleEditorProgram::DrawScene()
 	}
 
 	// Draw the player
-	player.Draw(static_cast<int>(playerStartX), static_cast<int>(playerStartY));
+	player.Draw(hdcWindow, static_cast<int>(playerStartX), static_cast<int>(playerStartY));
 
 	// Draw the grid if needed
-	SetBrush(Colour::SlateGray);
+	SetBrush(Colour::SlateGray, hdcWindow);
 	Screen->SetTransform(glm::mat4(1.0f));
 
 	if (useGrid)
@@ -1024,18 +1025,18 @@ void SimpleEditorProgram::DrawScene()
 	if (createBox.left != -1)
 	{
 		Screen->SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
-		SetBrush(surfaces[createPlatform.def.surface].tile);
-		createPlatform.geom.Fill();
+		SetBrush(surfaces[createPlatform.def.surface].tile, hdcWindow);
+		createPlatform.geom.Fill(hdcWindow);
 
 		// Draw bounding box
-		SetBrush(Colour::Yellow);
+		SetBrush(Colour::Yellow, hdcWindow);
 		DrawRectangleWH(createPlatform.def.topLeftX, createPlatform.def.topLeftY,
 			static_cast<int>(createPlatform.def.width * createPlatform.def.scaleX),
 			static_cast<int>(createPlatform.def.height * createPlatform.def.scaleY));
 	}
 
 	// Draw bounding box of currently selected item
-	SetBrush(Colour::White);
+	SetBrush(Colour::White, hdcWindow);
 
 	Screen->SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
 
@@ -1058,7 +1059,7 @@ void SimpleEditorProgram::DrawScene()
 	// Instructions
 	Screen->SetTransform(glm::mat4(1.0f));
 
-	SetBrush(Colour::White);
+	SetBrush(Colour::White, hdcWindow);
 	SetTextFormat(MakeTextFormat(L"Verdana", 14.0f));
 
 	if (editMode == EM_Select)

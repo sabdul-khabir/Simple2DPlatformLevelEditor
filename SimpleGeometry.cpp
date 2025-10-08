@@ -142,7 +142,8 @@ bool SimpleGeometry::ContainsPoint(int x, int y)
 	return (contains == TRUE);
 }
 
-void SimpleGeometry::Fill(void)
+void SimpleGeometry::Fill(HDC hdc)
 {
-
+	// Draw a filled rectangle using the brush
+	Rectangle(hdc, 50, 50, 200, 150);
 }

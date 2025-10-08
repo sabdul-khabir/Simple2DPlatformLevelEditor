@@ -151,6 +151,7 @@
     <ClInclude Include="Resource.h" />
     <ClInclude Include="SharedPlatformCode.h" />
     <ClInclude Include="Simple2DPlatformLevelEditor.h" />
+    <ClInclude Include="SimpleColour.h" />
     <ClInclude Include="SimpleEditorProgram.h" />
     <ClInclude Include="SimpleGeometry.h" />
     <ClInclude Include="SimpleRender.h" />
@@ -160,6 +161,7 @@
   <ItemGroup>
     <ClCompile Include="SharedPlatformCode.cpp" />
     <ClCompile Include="Simple2DPlatformLevelEditor.cpp" />
+    <ClCompile Include="SimpleColour.cpp" />
     <ClCompile Include="SimpleEditorProgram.cpp" />
     <ClCompile Include="SimpleGeometry.cpp" />
     <ClCompile Include="SimpleRender.cpp" />

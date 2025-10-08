@@ -20,44 +20,27 @@ Image SimpleRender::MakeImage(const TCHAR* image)
 
 	if (hBitmap == NULL)
 	{
-		_tprintf(L"LoadImage failed image:%s (%d)\n", image, GetLastError());
-		const int BUFSIZE = 1000;
-		DWORD  retval = 0;
-		BOOL   success;
-		TCHAR  buffer[BUFSIZE] = TEXT("");
-		TCHAR  buf[BUFSIZE] = TEXT("");
-		TCHAR** lppPart = { NULL };
-		retval = GetFullPathName(image,
-			BUFSIZE,
-			buffer,
-			lppPart);
-
-		if (retval == 0)
-		{
-			// Handle an error condition.
-			char abuf[1024];
-			sprintf_s(abuf, "GetFullPathName failed (%d)\n", GetLastError());
-			OutputDebugStringA(abuf);
-			//return i;
-		}
-		else
-		{
-			wchar_t wbuf[1024];
-			_stprintf_s(wbuf, TEXT("The full path name is:  %s\n"), buffer);
-			OutputDebugString(wbuf);
-			if (lppPart != NULL && *lppPart != 0)
-			{
-				_stprintf_s(wbuf, TEXT("The final component in the path name is:  %s\n"), *lppPart);
-				OutputDebugString(wbuf);
-			}
-		}
 		OutputDebugString(L"SimpleRender::MakeImage - Error loading: ");
 		OutputDebugString(image);
 		OutputDebugString(L"\n");
 		return i;
 	}
 
+	// Get the dimensions of the bitmap
+	BITMAP bitmap;
+	if (GetObject(hBitmap, sizeof(BITMAP), &bitmap) == 0) 
+	{
+		OutputDebugString(L"SimpleRender::MakeImage - Failed to get bitmap information: ");
+		OutputDebugString(image);
+		OutputDebugString(L"\n");
+		return i;
+	}
+
+	i.name = image;
 	i.hBitmap = hBitmap;
+	i.hBrush = NULL;
+	i.width = bitmap.bmWidth;
+	i.height = bitmap.bmHeight;
 
 	OutputDebugString(L"SimpleRender::MakeImage - Loading OK: ");
 	OutputDebugString(image);
@@ -73,15 +56,42 @@ ImageBrush SimpleRender::MakeBrush(Image image, D2D1_EXTEND_MODE hmode, D2D1_EXT
 	HBRUSH hBrush = CreatePatternBrush(image.hBitmap);
 	if (hBrush == NULL) {
 		// Handle error
-
+		OutputDebugString(L"SimpleRender::MakeBrush - Error creating brush: ");
+		OutputDebugString(image.name);
+		OutputDebugString(L"\n");
 		return ib;
 	}
 
 	ib.hBrush = hBrush;
 
+	OutputDebugString(L"SimpleRender::MakeBrush - Created OK: ");
+	OutputDebugString(image.name);
+	OutputDebugString(L"\n");
+
 	return ib;//todo
 }
 
+ImageBrush SimpleRender::MakeBrush(Colour c)
+{
+	ImageBrush ib;
+
+	HBRUSH hBrush = CreateSolidBrush(GetColourRGB(c));
+	if (hBrush == NULL) {
+		// Handle error
+		OutputDebugString(L"SimpleRender::MakeBrush - Error creating color brush: ");
+		//OutputDebugString(c);
+		OutputDebugString(L"\n");
+		return ib;
+	}
+
+	ib.hBrush = hBrush;
+
+	OutputDebugString(L"SimpleRender::MakeBrush - Created color OK: ");
+	//OutputDebugString(c);
+	OutputDebugString(L"\n");
+
+	return ib;//todo
+}
 SimpleGeometry SimpleRender::MakeRectangleGeometry(int width, int height)//x1 = 0, y1 = 0
 {
 	rect<float> rc;
@@ -131,14 +141,17 @@ void SimpleRender::SetResizableWindow(bool isResizable)
 }
 
 
-void SimpleRender::SetBrush(ImageBrush)
+ImageBrush SimpleRender::SetBrush(ImageBrush b, HDC hdc)
 {
-
+	b.MakeBrushCurrent(hdc);
+	return b;
 }
 
-void SimpleRender::SetBrush(Colour)
+ImageBrush SimpleRender::SetBrush(Colour c, HDC hdc)
 {
-
+	auto b = MakeBrush(c);
+	b.MakeBrushCurrent(hdc);
+	return b;
 }
 
 
