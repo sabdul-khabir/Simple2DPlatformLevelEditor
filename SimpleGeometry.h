@@ -69,8 +69,10 @@ public:
 
 	// Make sure tiles render aligned to geometry shape
 	void SetAutoAdjustBrushTransform(bool auto_adjust);
-	olc::utils::geom2d::rect<float> GetBounds(glm::mat4& d);
-	//D2D1_RECT_F GetBounds(glm::mat4 mat)
+
+	olc::utils::geom2d::rect<float> GetBounds2(glm::mat4 d = glm::mat4(1.0f));
+	struct D2D_RECT_F GetBounds(glm::mat4 mat = glm::mat4(1.0f));
+
 	bool ContainsPoint(int x, int y);
 	void Fill(HDC);
 };

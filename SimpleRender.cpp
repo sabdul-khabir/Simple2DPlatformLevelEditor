@@ -46,7 +46,7 @@ Image SimpleRender::MakeImage(const TCHAR* image)
 	OutputDebugString(image);
 	OutputDebugString(L"\n");
 
-	return i;//todo stub
+	return i;
 }
 //HBRUSH blueBrush = CreateSolidBrush(RGB(0, 0, 255));
 ImageBrush SimpleRender::MakeBrush(Image image, D2D1_EXTEND_MODE hmode, D2D1_EXTEND_MODE vmode)
@@ -68,7 +68,7 @@ ImageBrush SimpleRender::MakeBrush(Image image, D2D1_EXTEND_MODE hmode, D2D1_EXT
 	OutputDebugString(image.name);
 	OutputDebugString(L"\n");
 
-	return ib;//todo
+	return ib;
 }
 
 ImageBrush SimpleRender::MakeBrush(Colour c)
@@ -90,7 +90,7 @@ ImageBrush SimpleRender::MakeBrush(Colour c)
 	//OutputDebugString(c);
 	OutputDebugString(L"\n");
 
-	return ib;//todo
+	return ib;
 }
 SimpleGeometry SimpleRender::MakeRectangleGeometry(int width, int height)//x1 = 0, y1 = 0
 {
@@ -158,6 +158,7 @@ ImageBrush SimpleRender::SetBrush(Colour c, HDC hdc)
 TextAsset SimpleRender::MakeTextFormat(const TCHAR* font, float size, DWRITE_TEXT_ALIGNMENT align)
 {
 	TextAsset ta;
+	
 	return ta;///TODO
 }
 
