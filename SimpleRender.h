@@ -143,7 +143,11 @@ public:
 
 class TextAsset
 {
+public:
 
+	HFONT hFont;
+	HFONT hOldFont;
+	unsigned int flags;
 };
 
 class SimpleRender
@@ -170,11 +174,11 @@ public:
 	ImageBrush SetBrush(Colour,HDC);
 
 	TextAsset MakeTextFormat(const TCHAR* font, float size, DWRITE_TEXT_ALIGNMENT align = DWRITE_TEXT_ALIGNMENT::DWRITE_TEXT_ALIGNMENT_LEADING);
-	void SetTextFormat(TextAsset);
-	void Text(int x, int y, const char* text, Colour c = Colour::Black, void* p = nullptr, int rightBounds=0, int bottomBounds=0);
+	void SetTextFormat(TextAsset, HDC hdc);
+	void Text(int x, int y, const char* text, Colour c, int rightBounds, int bottomBounds, HDC hdc);
 
-	void DrawRectangle(int left, int top, int right, int bottom);
-	void FillRoundedRectangleWH(int left, int top, int width, int height, int rx, int ry);
-	void LineWH(int left, int top, int right, int bottom, float thickness);
-	void DrawRectangleWH(int left, int top, int width, int height);
+	void DrawRectangle(int left, int top, int right, int bottom, HDC hdc);
+	void FillRoundedRectangleWH(int left, int top, int width, int height, int rx, int ry, HDC hdc);
+	void LineWH(int left, int top, int right, int bottom, float thickness, HDC hdc);
+	void DrawRectangleWH(int left, int top, int width, int height, HDC hdc);
 };

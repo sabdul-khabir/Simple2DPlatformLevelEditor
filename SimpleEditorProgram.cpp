@@ -223,6 +223,24 @@ bool SimpleEditorProgram::SetupResources()
 	return true;
 }
 
+// Process size
+bool SimpleEditorProgram::OnWindowResize(unsigned int width, unsigned int height)
+{
+	char buf[512];
+	sprintf_s(buf, 512, "SimpleEditorProgram::OnWindowResize() w:%i h:%i", width, height);
+	OutputDebugStringA(buf);
+	this->ResolutionX = width;
+	this->ResolutionY = height;
+
+	olc::utils::geom2d::rect<float> rc;
+	rc.pos.x = rc.pos.y = 0;
+	rc.size.x = width;
+	rc.size.y = height;
+
+	Screen = new SimpleGeometry(rc);
+	return true;
+}
+
 // Process mouse clicks
 bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags)
 {
@@ -987,20 +1005,20 @@ void SimpleEditorProgram::DrawScene()
 				GeometryDefinition& d = it->def;
 
 				SetBrush(Colour::LightBlue, hdcWindow);
-				FillRoundedRectangleWH(static_cast<int>(d.topLeftX + d.moveBaseX - 5), d.topLeftY - 5, 10, 10, 5, 5);
-				FillRoundedRectangleWH(d.topLeftX - 5, static_cast<int>(d.topLeftY + d.moveBaseY - 5), 10, 10, 5, 5);
+				FillRoundedRectangleWH(static_cast<int>(d.topLeftX + d.moveBaseX - 5), d.topLeftY - 5, 10, 10, 5, 5, hdcWindow);
+				FillRoundedRectangleWH(d.topLeftX - 5, static_cast<int>(d.topLeftY + d.moveBaseY - 5), 10, 10, 5, 5, hdcWindow);
 
 				if (d.moveFuncX == MT_Linear)
-					LineWH(static_cast<int>(d.topLeftX + d.moveBaseX), d.topLeftY, static_cast<int>(d.moveAmplitudeX), 1, 3.f);
+					LineWH(static_cast<int>(d.topLeftX + d.moveBaseX), d.topLeftY, static_cast<int>(d.moveAmplitudeX), 1, 3.f, hdcWindow);
 
 				else if (d.moveFuncX == MT_Cosine || d.moveFuncX == MT_Sine)
-					LineWH(static_cast<int>(d.topLeftX + d.moveBaseX - d.moveAmplitudeX), d.topLeftY, static_cast<int>(d.moveAmplitudeX * 2), 1, 3.f);
+					LineWH(static_cast<int>(d.topLeftX + d.moveBaseX - d.moveAmplitudeX), d.topLeftY, static_cast<int>(d.moveAmplitudeX * 2), 1, 3.f, hdcWindow);
 
 				if (d.moveFuncY == MT_Linear)
-					LineWH(d.topLeftX, static_cast<int>(d.topLeftY + d.moveBaseY), 1, static_cast<int>(d.moveAmplitudeY), 3.f);
+					LineWH(d.topLeftX, static_cast<int>(d.topLeftY + d.moveBaseY), 1, static_cast<int>(d.moveAmplitudeY), 3.f, hdcWindow);
 
 				else if (d.moveFuncY == MT_Cosine || d.moveFuncY == MT_Sine)
-					LineWH(d.topLeftX, static_cast<int>(d.topLeftY + d.moveBaseY - d.moveAmplitudeY), 1, static_cast<int>(d.moveAmplitudeY * 2), 3.f);
+					LineWH(d.topLeftX, static_cast<int>(d.topLeftY + d.moveBaseY - d.moveAmplitudeY), 1, static_cast<int>(d.moveAmplitudeY * 2), 3.f, hdcWindow);
 			}
 		}
 	}
@@ -1015,10 +1033,10 @@ void SimpleEditorProgram::DrawScene()
 	if (useGrid)
 	{
 		for (int x = 0; x < ResolutionX; x += gridSizeX)
-			LineWH(x, 0, 0, ResolutionY, 0.3f);
+			LineWH(x, 0, 0, ResolutionY, 0.3f, hdcWindow);
 
 		for (int y = 0; y < ResolutionY; y += gridSizeY)
-			LineWH(0, y, ResolutionX, 0, 0.3f);
+			LineWH(0, y, ResolutionX, 0, 0.3f, hdcWindow);
 	}
 
 	// Draw the currently created geometry if applicable
@@ -1032,7 +1050,7 @@ void SimpleEditorProgram::DrawScene()
 		SetBrush(Colour::Yellow, hdcWindow);
 		DrawRectangleWH(createPlatform.def.topLeftX, createPlatform.def.topLeftY,
 			static_cast<int>(createPlatform.def.width * createPlatform.def.scaleX),
-			static_cast<int>(createPlatform.def.height * createPlatform.def.scaleY));
+			static_cast<int>(createPlatform.def.height * createPlatform.def.scaleY), hdcWindow);
 	}
 
 	// Draw bounding box of currently selected item
@@ -1045,44 +1063,44 @@ void SimpleEditorProgram::DrawScene()
 	{
 		D2D1_RECT_F b = { 0,0,0,0 };//TODO = selectedGeom->geom.GetBounds(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
 
-		DrawRectangle(static_cast<int>(b.left), static_cast<int>(b.top), static_cast<int>(b.right), static_cast<int>(b.bottom));
-		DrawRectangle(static_cast<int>(b.left) - 1, static_cast<int>(b.top) - 1, static_cast<int>(b.right) + 1, static_cast<int>(b.bottom) + 1);
+		DrawRectangle(static_cast<int>(b.left), static_cast<int>(b.top), static_cast<int>(b.right), static_cast<int>(b.bottom), hdcWindow);
+		DrawRectangle(static_cast<int>(b.left) - 1, static_cast<int>(b.top) - 1, static_cast<int>(b.right) + 1, static_cast<int>(b.bottom) + 1, hdcWindow);
 	}
 
 	// (player)
 	if (selectedPlayer)
 	{
-		DrawRectangleWH(static_cast<int>(playerStartX), static_cast<int>(playerStartY), playerW, playerH);
-		DrawRectangleWH(static_cast<int>(playerStartX - 1), static_cast<int>(playerStartY - 1), playerW + 2, playerH + 2);
+		DrawRectangleWH(static_cast<int>(playerStartX), static_cast<int>(playerStartY), playerW, playerH, hdcWindow);
+		DrawRectangleWH(static_cast<int>(playerStartX - 1), static_cast<int>(playerStartY - 1), playerW + 2, playerH + 2, hdcWindow);
 	}
 
 	// Instructions
 	Screen->SetTransform(glm::mat4(1.0f));
 
 	SetBrush(Colour::White, hdcWindow);
-	SetTextFormat(MakeTextFormat(L"Verdana", 14.0f));
+	SetTextFormat(MakeTextFormat(L"Verdana", 14.0f), hdcWindow);
 
 	if (editMode == EM_Select)
 	{
-		Text(25, 40, "Press F to bring object to front");
-		Text(25, 60, "Press B to push object to back");
-		Text(25, 80, "Press DELETE to delete object");
-		Text(25, 100, "Drag with left button to distort object");
-		Text(25, 120, "Hold mouse wheel to move selected object");
-		Text(25, 140, "Change surface type drop-down to re-surface object");
+		Text(25, 40, "Press F to bring object to front", Black,0,0, hdcWindow);
+		Text(25, 60, "Press B to push object to back", Black, 0, 0, hdcWindow);
+		Text(25, 80, "Press DELETE to delete object", Black, 0, 0, hdcWindow);
+		Text(25, 100, "Drag with left button to distort object", Black, 0, 0, hdcWindow);
+		Text(25, 120, "Hold mouse wheel to move selected object", Black, 0, 0, hdcWindow);
+		Text(25, 140, "Change surface type drop-down to re-surface object", Black, 0, 0, hdcWindow);
 	}
 
 	if (editMode == EM_NewGeom)
 	{
-		Text(25, 40, "Drag with left button to create geometry");
+		Text(25, 40, "Drag with left button to create geometry", Black, 0, 0, hdcWindow);
 	}
 
-	SetTextFormat(MakeTextFormat(L"Verdana", 14.0f, DWRITE_TEXT_ALIGNMENT_TRAILING));
+	SetTextFormat(MakeTextFormat(L"Verdana", 14.0f, DWRITE_TEXT_ALIGNMENT_TRAILING), hdcWindow);
 
-	Text(0, 40, "RMB (hold) - pan view", Colour::White, nullptr, ResolutionX - 10, ResolutionY);
-	Text(0, 60, "G - toggle grid", Colour::White, nullptr, ResolutionX - 10, ResolutionY);
-	Text(0, 80, "S - snap sel. to nearest plane / rot 90", Colour::White, nullptr, ResolutionX - 10, ResolutionY);
-	Text(0, 100, "P - centre on player", Colour::White, nullptr, ResolutionX - 10, ResolutionY);
+	Text(0, 40, "RMB (hold) - pan view", Colour::White, ResolutionX - 10, ResolutionY, hdcWindow);
+	Text(0, 60, "G - toggle grid", Colour::White, ResolutionX - 10, ResolutionY, hdcWindow);
+	Text(0, 80, "S - snap sel. to nearest plane / rot 90", Colour::White, ResolutionX - 10, ResolutionY, hdcWindow);
+	Text(0, 100, "P - centre on player", Colour::White, ResolutionX - 10, ResolutionY, hdcWindow);
 
 	// Update window title
 	UpdateWindowTitle();

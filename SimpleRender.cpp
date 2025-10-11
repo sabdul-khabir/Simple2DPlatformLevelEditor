@@ -158,37 +158,70 @@ ImageBrush SimpleRender::SetBrush(Colour c, HDC hdc)
 TextAsset SimpleRender::MakeTextFormat(const TCHAR* font, float size, DWRITE_TEXT_ALIGNMENT align)
 {
 	TextAsset ta;
-	
+
+	ta.hFont = CreateFont(size, 0, 0, 0, FW_DONTCARE, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_OUTLINE_PRECIS,
+		CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, VARIABLE_PITCH, font);//todo delete font on cleanup
+
+	ta.hOldFont = NULL;
+
+	if (align == DWRITE_TEXT_ALIGNMENT_CENTER)
+	{
+		ta.flags = DT_CENTER | DT_VCENTER;
+	}
+	else if (align == DWRITE_TEXT_ALIGNMENT_LEADING)
+	{
+		ta.flags = DT_LEFT;
+	}
+	else if (align == DWRITE_TEXT_ALIGNMENT_TRAILING)
+	{
+		ta.flags = DT_RIGHT;
+	}
 	return ta;///TODO
 }
 
-void SimpleRender::SetTextFormat(TextAsset)
+void SimpleRender::SetTextFormat(TextAsset ta, HDC hdc)
 {
-
+	ta.hOldFont = (HFONT)SelectObject(hdc, ta.hFont);//todo select old font after drawing
 }
 
-void SimpleRender::Text(int x, int y, const char* text, Colour c, void* p, int rightBounds, int bottomBounds)
+void SimpleRender::Text(int x, int y, const char* text, Colour c, int rightBounds, int bottomBounds, HDC hdc)
 {
+	if (rightBounds <= 0) rightBounds = ResolutionX;
+	if (bottomBounds <= 0) bottomBounds = ResolutionY;
 
+	SetTextColor(hdc, GetColourRGB(c));
+
+	RECT txtBounds;
+	txtBounds.left = x;
+	txtBounds.top = y;
+	txtBounds.right = x + rightBounds;
+	txtBounds.bottom = y + bottomBounds;
+
+	DrawTextA(hdc, text, -1, &txtBounds, 0);
 }
 
 
-void SimpleRender::DrawRectangle(int left, int top, int right, int bottom)
+void SimpleRender::DrawRectangle(int left, int top, int right, int bottom, HDC hdc)
 {
-
+	Rectangle(hdc, left, top, right, bottom);
 }
 
-void SimpleRender::FillRoundedRectangleWH(int left, int top, int width, int height, int rx, int ry)
+void SimpleRender::FillRoundedRectangleWH(int left, int top, int width, int height, int rx, int ry, HDC hdc)
 {
-
+	RoundRect(hdc, left, top, left + width, top + height, rx, ry);
 }
 
-void SimpleRender::LineWH(int left, int top, int right, int bottom, float thickness)
+void SimpleRender::LineWH(int left, int top, int right, int bottom, float thickness, HDC hdc)
 {
 
+
+	MoveToEx(hdc, left, top, (LPPOINT)NULL);
+	LineTo(hdc, right, bottom);
+	//MoveToEx(hdc, (int)x, (int)y - 10, (LPPOINT)NULL);
+	//LineTo(hdc, (int)x, (int)y + 10);
 }
 
-void SimpleRender::DrawRectangleWH(int left, int top, int width, int height)
+void SimpleRender::DrawRectangleWH(int left, int top, int width, int height, HDC hdc)
 {
-
+	DrawRectangle(left, top, left + width, top + height, hdc);
 }

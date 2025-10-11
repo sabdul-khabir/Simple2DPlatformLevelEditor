@@ -215,6 +215,15 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             EndPaint(hWnd, &ps);
         }
         break;
+    case WM_SIZE:
+    {
+       UINT width = LOWORD(lParam);
+       UINT height = HIWORD(lParam);
+      // pSimple2D->OnWindowResize(width, height);
+       gSimpleEditor.OnWindowResize(width, height);
+       InvalidateRect(hWnd, NULL, true);
+    }
+    break;
     case WM_DESTROY:
         PostQuitMessage(0);
         break;

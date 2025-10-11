@@ -100,6 +100,7 @@ public:
 	bool OnMouseMove(int x, int y, WPARAM flags);
 	bool OnKeyDown(int key, int rc, bool prev);
 	bool OnWindowsMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+	bool OnWindowResize(unsigned int width, unsigned int height);
 
 	// Shared code base
 	SharedTools sharedTools;
