@@ -64,9 +64,9 @@ ImageBrush SimpleRender::MakeBrush(Image image, D2D1_EXTEND_MODE hmode, D2D1_EXT
 
 	ib.hBrush = hBrush;
 
-	OutputDebugString(L"SimpleRender::MakeBrush - Created OK: ");
-	OutputDebugString(image.name);
-	OutputDebugString(L"\n");
+	//OutputDebugString(L"SimpleRender::MakeBrush - Created OK: ");
+	//OutputDebugString(image.name);
+	//OutputDebugString(L"\n");
 
 	return ib;
 }
@@ -74,21 +74,21 @@ ImageBrush SimpleRender::MakeBrush(Image image, D2D1_EXTEND_MODE hmode, D2D1_EXT
 ImageBrush SimpleRender::MakeBrush(Colour c)
 {
 	ImageBrush ib;
-
+	
 	HBRUSH hBrush = CreateSolidBrush(GetColourRGB(c));
 	if (hBrush == NULL) {
 		// Handle error
 		OutputDebugString(L"SimpleRender::MakeBrush - Error creating color brush: ");
-		//OutputDebugString(c);
+	   OutputDebugStringA(GetColourName(c));
 		OutputDebugString(L"\n");
 		return ib;
 	}
 
 	ib.hBrush = hBrush;
 
-	OutputDebugString(L"SimpleRender::MakeBrush - Created color OK: ");
+	//OutputDebugString(L"SimpleRender::MakeBrush - Created color OK: ");
 	//OutputDebugString(c);
-	OutputDebugString(L"\n");
+	//OutputDebugString(L"\n");
 
 	return ib;
 }
@@ -123,6 +123,7 @@ HWND SimpleRender::GetWindow(void)
 void SimpleRender::SetWindowTitle(const char* title)
 {
 	//this->WindowName = title;
+	::SetWindowTextA(this->WindowHandle, title);
 }
 
 void SimpleRender::SetWindowName(const TCHAR* name)
