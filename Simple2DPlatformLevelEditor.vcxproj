@@ -147,18 +147,32 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="framework.h" />
+    <ClInclude Include="herrors.h" />
     <ClInclude Include="LevelFile.h" />
     <ClInclude Include="Resource.h" />
+    <ClInclude Include="SDL_Blitter.h" />
+    <ClInclude Include="SDL_Defs.h" />
+    <ClInclude Include="SDL_gfxPrimitives.h" />
+    <ClInclude Include="SDL_gfxPrimitives_font.h" />
+    <ClInclude Include="SDL_rotozoom.h" />
+    <ClInclude Include="SDL_View.h" />
     <ClInclude Include="SharedPlatformCode.h" />
     <ClInclude Include="Simple2DPlatformLevelEditor.h" />
     <ClInclude Include="SimpleColour.h" />
     <ClInclude Include="SimpleEditorProgram.h" />
     <ClInclude Include="SimpleGeometry.h" />
     <ClInclude Include="SimpleRender.h" />
+    <ClInclude Include="stb_image.h" />
     <ClInclude Include="targetver.h" />
     <ClInclude Include="WindowsHelper.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="herrors.cpp" />
+    <ClCompile Include="SDL_Blitter.c" />
+    <ClCompile Include="SDL_Defs.cpp" />
+    <ClCompile Include="SDL_gfxPrimitives.c" />
+    <ClCompile Include="SDL_rotozoom.c" />
+    <ClCompile Include="SDL_View.cpp" />
     <ClCompile Include="SharedPlatformCode.cpp" />
     <ClCompile Include="Simple2DPlatformLevelEditor.cpp" />
     <ClCompile Include="SimpleColour.cpp" />
