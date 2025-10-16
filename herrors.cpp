@@ -4,10 +4,9 @@
 //Date         :
 //Notes			:Author-> Sulaiman Abdul-Khabir  (timothylan@hotmail.com)
 //****************************************************************************//
-#include <stdafx.h>
-#include "spedit.h"
 #include "herrors.h"
-
+#include <stdio.h>
+#include <stdarg.h>
 
 #define DEBUG_FILE_NAME  "spedit_debug.txt"
 #define DEBUG_FILE_ERROR "Unable to create a debug file for Spinner Editor"
@@ -24,12 +23,12 @@ static FILE *g_hDebug = NULL;
 //Notes:
 //
 //----------------------------------------------------------------------------//
-int TRACE(char *szError,...)
+bool TRACE(const char *szError,...)
 {
     char                        szBuff[1024];
     va_list                     vl;
 
-    if(g_hDebug == NULL)return 1;
+    if(g_hDebug == NULL)return false;
     va_start(vl, szError);
     vsprintf(szBuff, szError, vl);
 
@@ -38,7 +37,7 @@ int TRACE(char *szError,...)
 
     va_end(vl);
     fflush(g_hDebug);
-    return 0;
+    return true;
 }
 //----------------------------------------------------------------------------//
 //Function: InitDebugFile
@@ -48,12 +47,12 @@ int TRACE(char *szError,...)
 //Notes:
 //         Must call before using the TRACE() function
 //----------------------------------------------------------------------------//
-int InitDebugFile(void)
+bool InitDebugFile(void)
 {
-	g_hDebug = fopen(DEBUG_FILE_NAME,"wt");
-   if(g_hDebug == NULL)printf(DEBUG_FILE_ERROR);
+   g_hDebug = fopen(DEBUG_FILE_NAME, "wt");
+   if (g_hDebug == NULL){printf(DEBUG_FILE_ERROR); return false;}
    fprintf(g_hDebug,DEBUG_FILE_INIT,__DATE__,__TIME__);
-   return 0;
+   return true;
 }
 //----------------------------------------------------------------------------//
 //Function:   CloseDebugFile

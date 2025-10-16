@@ -1,7 +1,7 @@
 #include "SDL_View.h"
 #include "SDL_gfxPrimitives.h"
 #include "stb_image.h"
-
+#include "herrors.h"
 
 /*
  * Set the pixel at (x, y) to the given value
@@ -87,6 +87,52 @@ SDL_Surface* STB_IMAGE_2_SDL(unsigned char* image_data, int width, int height, i
 			pix[0] = color.rgbReserved;
 #endif
 		}
+
+	return surf;
+}
+
+/** Generic image loader
+	@param lpszPathName Pointer to the full file name
+	@param flag Optional load flag constant
+	@return Returns the loaded dib if successful, returns NULL otherwise
+	todo fix summary
+*/
+unsigned char* GenericLoader(const char* lpszPathName, int* pWidth, int* pHeight, int* pChannels, int desiredChannels = 4)
+{
+	TRACE("Generic Loader trying to load:%s", lpszPathName);
+	unsigned char* data = stbi_load(lpszPathName, pWidth, pHeight, pChannels, desiredChannels);
+	if (data == NULL)
+	{
+		TRACE("Generic Loader failed trying to load:%s", lpszPathName);
+		return NULL;
+	}
+	
+	TRACE("Loaded :%s OK", lpszPathName);
+	return data;
+}
+//stbi_image_free(data);
+SDL_Surface* LoadImageFile(const char* filename)
+{
+	//FIBITMAP* fib = GenericLoader(filename, 0);
+	int w, h, c;
+	unsigned char* data = GenericLoader(filename, &w, &h, &c, 4);
+	if (data == NULL)
+	{
+		return NULL;
+	}
+	//if (NULL == fib)return NULL;
+
+	SDL_Surface* surf = STB_IMAGE_2_SDL(data, w, h, c);
+	//FreeImage_Unload(fib);
+	if (NULL == surf)
+	{
+		stbi_image_free(data);
+		data = NULL;
+		return NULL;
+	}
+
+	stbi_image_free(data);
+	data = NULL;
 
 	return surf;
 }

@@ -81,5 +81,4 @@ public:
 	void Close(void);
 };
 
-SDL_Surface* Free_Image2SDL(FIBITMAP* dib);
 

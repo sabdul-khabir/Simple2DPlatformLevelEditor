@@ -10,6 +10,15 @@
 #include <algorithm>
 #include "LevelFile.h"
 
+void SimpleEditorProgram::Init(HWND hWnd)
+{
+
+}
+
+void SimpleEditorProgram::Close(void)
+{
+
+}
 // Initialize
 SimpleEditorProgram::SimpleEditorProgram()
 {
@@ -224,7 +233,7 @@ bool SimpleEditorProgram::SetupResources()
 }
 
 // Process size
-bool SimpleEditorProgram::OnWindowResize(unsigned int width, unsigned int height)
+bool SimpleEditorProgram::OnWindowResize(unsigned int width, unsigned int height, bool finished_resize)
 {
 	char buf[512];
 	sprintf_s(buf, 512, "SimpleEditorProgram::OnWindowResize() w:%i h:%i", width, height);
@@ -1106,6 +1115,17 @@ void SimpleEditorProgram::DrawScene()
 	UpdateWindowTitle();
 }
 
+void SimpleEditorProgram::Invalidate(void)
+{
+	DrawScene();
+	InvalidateRect(WindowHandle, NULL, FALSE);
+	RedrawWindow(WindowHandle, NULL, NULL, RDW_INVALIDATE | RDW_INTERNALPAINT | RDW_UPDATENOW);
+}
+
+bool SimpleEditorProgram::OnPaint(HDC hdc)
+{
+	
+}
 // Application entry point
 void Simple2DStart()
 {

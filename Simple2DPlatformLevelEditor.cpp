@@ -146,6 +146,20 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
     switch (message)
     {
+    case WM_CREATE:
+      // TRACE("WM_CREATE CALLED -Initializing Editor");
+      // spapp.Init(0);
+      // HandleMainMenuEnables(hWnd);
+      // SetMenuDefault(hWnd);
+       gSimpleEditor.Init(hWnd);
+    break;
+    case WM_CLOSE:
+       //TRACE("WM_CLOSE: Shutting down editor");
+       //spapp.Close();
+       gSimpleEditor.Close();
+       //Could ask used if they 'really' want to close this window
+       DestroyWindow(hWnd);
+    break;
        // Mouse clicks
     case WM_LBUTTONDOWN:
     case WM_LBUTTONUP:
@@ -211,6 +225,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         {
             PAINTSTRUCT ps;
             HDC hdc = BeginPaint(hWnd, &ps);
+
+            gSimpleEditor.OnPaint(hdc);
             // TODO: Add any drawing code that uses hdc here...
             EndPaint(hWnd, &ps);
         }
@@ -220,7 +236,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
        UINT width = LOWORD(lParam);
        UINT height = HIWORD(lParam);
       // pSimple2D->OnWindowResize(width, height);
-       gSimpleEditor.OnWindowResize(width, height);
+       bool init_resize = (SIZE_RESTORED == wParam || SIZE_MAXIMIZED == wParam);
+       gSimpleEditor.OnWindowResize(width, height, init_resize);
        InvalidateRect(hWnd, NULL, true);
     }
     break;

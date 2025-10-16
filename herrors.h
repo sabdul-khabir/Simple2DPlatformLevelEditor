@@ -12,8 +12,8 @@
 extern "C" {
 #endif
 
-	int TRACE(char *szError,...);
-	int InitDebugFile(void);
+	bool TRACE(const char *szError,...);
+	bool InitDebugFile(void);
 	void CloseDebugFile(void);
 
 #ifdef __cplusplus

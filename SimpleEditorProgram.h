@@ -90,7 +90,12 @@ struct Platform {
 // Main application class
 class SimpleEditorProgram : public SimpleRender
 {
+	void Invalidate(void);
+
 public:
+	void Init(HWND);
+	void Close(void);
+
 	// API entry points
 	bool SetupResources();
 	void DrawScene();
@@ -100,7 +105,8 @@ public:
 	bool OnMouseMove(int x, int y, WPARAM flags);
 	bool OnKeyDown(int key, int rc, bool prev);
 	bool OnWindowsMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
-	bool OnWindowResize(unsigned int width, unsigned int height);
+	bool OnWindowResize(unsigned int width, unsigned int height, bool finishedResize);
+	bool OnPaint(HDC hdc);
 
 	// Shared code base
 	SharedTools sharedTools;
