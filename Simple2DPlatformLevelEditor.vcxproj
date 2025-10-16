@@ -153,6 +153,7 @@
     <ClInclude Include="Resource.h" />
     <ClInclude Include="SDL_Blitter.h" />
     <ClInclude Include="SDL_Defs.h" />
+    <ClInclude Include="SDL_gfxBlitFunc.h" />
     <ClInclude Include="SDL_gfxPrimitives.h" />
     <ClInclude Include="SDL_gfxPrimitives_font.h" />
     <ClInclude Include="SDL_rotozoom.h" />
@@ -173,6 +174,7 @@
     <ClCompile Include="ImageLoader.cpp" />
     <ClCompile Include="SDL_Blitter.c" />
     <ClCompile Include="SDL_Defs.cpp" />
+    <ClCompile Include="SDL_gfxBlitFunc.c" />
     <ClCompile Include="SDL_gfxPrimitives.c" />
     <ClCompile Include="SDL_rotozoom.c" />
     <ClCompile Include="SDL_View.cpp" />
