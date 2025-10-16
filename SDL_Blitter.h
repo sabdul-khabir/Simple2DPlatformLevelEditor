@@ -1,3 +1,4 @@
+#pragma once
 #include "SDL_Defs.h"
 
 /* Set up for C function definitions, even when using C++ */

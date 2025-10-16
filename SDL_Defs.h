@@ -267,7 +267,8 @@ extern "C" {
 
 	FR_Surface* CreateNewSurface(Uint32 flags, int I_Width, int I_Height, int I_BitsPerPixel);
 	void FreeFR_Surface(FR_Surface* surf);
-
+	int SDL_SetError(const char* fmt, ...);
+	int SDL_FillRect(SDL_Surface* dst, const SDL_Rect* rect, Uint32 color);
 	/* Ends C function definitions when using C++ */
 #ifdef __cplusplus
 };

@@ -13,6 +13,11 @@ private:
 	HBITMAP hBitmap;//created with CreateBitmap()
 	SDL_Surface* screen;//holds the actual memory
 	int svWidth, svHeight;
+
+	//Brushes
+	SDL_Color brushColor;
+	SDL_Surface* brushImage;
+
 	void ZeroVars(void);
 
 public:

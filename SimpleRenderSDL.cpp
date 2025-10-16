@@ -145,20 +145,23 @@ void SimpleRenderSDL::Text(int x, int y, const char* text, Colour c, int rightBo
 
 void SimpleRenderSDL::DrawRectangle(int left, int top, int right, int bottom)
 {
-	Rectangle(left, top, left + right, top + bottom);
+	int w = right - left;
+	int h = bottom - top;
+
+	DrawRectangleWH(left, top, w, h);
 }
 
 void SimpleRenderSDL::FillRoundedRectangleWH(int left, int top, int width, int height, int rx, int ry)
 {
-
+	roundedRectangleRGBA(screen, left, top, left + width, top + height, rx, brushColor.r, brushColor.g, brushColor.b, brushColor.unused);
 }
 
 void SimpleRenderSDL::LineWH(int left, int top, int right, int bottom, float thickness)
 {
-	//Line(left, top, left + right, top + bottom, f);
+	Line(left, top, left + right, top + bottom, brushColor.r, brushColor.g, brushColor.b, brushColor.unused);
 }
 
 void SimpleRenderSDL::DrawRectangleWH(int left, int top, int width, int height)
 {
-
+	Rectangle(left, top, left + width, top + height, brushColor.r, brushColor.g, brushColor.b, brushColor.unused);
 }

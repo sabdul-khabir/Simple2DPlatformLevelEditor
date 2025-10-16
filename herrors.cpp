@@ -30,7 +30,7 @@ bool TRACE(const char *szError,...)
 
     if(g_hDebug == NULL)return false;
     va_start(vl, szError);
-    vsprintf(szBuff, szError, vl);
+    vsprintf_s(szBuff, szError, vl);
 
     //write error to file
     fprintf(g_hDebug,"%s\n",szBuff);
@@ -49,9 +49,9 @@ bool TRACE(const char *szError,...)
 //----------------------------------------------------------------------------//
 bool InitDebugFile(void)
 {
-   g_hDebug = fopen(DEBUG_FILE_NAME, "wt");
-   if (g_hDebug == NULL){printf(DEBUG_FILE_ERROR); return false;}
-   fprintf(g_hDebug,DEBUG_FILE_INIT,__DATE__,__TIME__);
+   errno_t err = fopen_s(&g_hDebug, DEBUG_FILE_NAME, "wt");
+   if (err != 0) {printf(DEBUG_FILE_ERROR); return false;}
+   fprintf(g_hDebug, DEBUG_FILE_INIT,__DATE__,__TIME__);
    return true;
 }
 //----------------------------------------------------------------------------//

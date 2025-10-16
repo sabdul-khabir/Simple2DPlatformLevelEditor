@@ -8,6 +8,7 @@
 #define __SHARED_PLATFORM_CODE_INCLUDED_
 
 #include "SimpleRender.h"
+#include "SimpleAnimation.h"
 
 // Surface types
 const int SurfaceTypes = 5;
@@ -70,7 +71,7 @@ typedef struct {
 	double moveAmplitudeX, moveAmplitudeY;
 	double moveCropLowerX, moveCropLowerY;
 	double moveCropUpperX, moveCropUpperY;
-	Animation::CycleType moveCycleTypeX, moveCycleTypeY;
+	SimpleAnimation::CycleType moveCycleTypeX, moveCycleTypeY;
 
 private:
 

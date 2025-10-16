@@ -1,5 +1,12 @@
 #include "SDL_Defs.h"
+#include <stdlib.h>
+#include <malloc.h>
+#include <stdio.h>
+#include <string.h>
 #include "herrors.h"
+#include "SDL_Blitter.h"
+#include <stdarg.h>
+#include <string.h>
 
 //Color routines below are part of the Allegro game programming library
 //Author:By Shawn Hargreaves
@@ -737,8 +744,23 @@ FR_Surface* LoadBMP(FR_RWops* in)
 void SDL_OutOfMemory(void)
 {
 }
-void SDL_SetError(const char* strerr)
+
+#define SDL_MAX_ERROR 1024
+
+static char sdl_error_message[SDL_MAX_ERROR];
+
+int SDL_SetError(const char* fmt, ...) 
 {
+	va_list args;
+	va_start(args, fmt);
+
+	// Format the error message into the static buffer
+	vsnprintf(sdl_error_message, SDL_MAX_ERROR, fmt, args);
+
+	va_end(args);
+
+	// SDL_SetError always returns -1
+	return -1;
 }
 /*
  * Change any previous mappings from/to the new surface format
@@ -1724,7 +1746,7 @@ int ConvertBlit(SDL_Surface* src, SDL_Rect* srcrect,
 	TRACE("CONVERT BLT FAILED");
 	return 0;
 }
-#include "sdlbliter.h"
+
 //Return -1 on error else 0
 int PortBlit(SDL_Surface* src, SDL_Rect* srcrect,
 	SDL_Surface* dst, SDL_Rect* dstrect)
@@ -1884,5 +1906,365 @@ int SDL_UpperBlit(SDL_Surface* src, SDL_Rect* srcrect,
 		return SDL_LowerBlit(src, &sr, dst, dstrect);
 	}
 	dstrect->w = dstrect->h = 0;
+	return 0;
+}
+
+#define SDL_FALLTHROUGH do {} while (0) /* fallthrough */
+// Note that memset() is a byte assignment and this is a 32-bit assignment, so they're not directly equivalent.
+void* SDL_memset4(void* dst, Uint32 val, size_t dwords)
+{
+#if defined(__APPLE__) && defined(HAVE_STRING_H)
+	memset_pattern4(dst, &val, dwords * 4);
+#elif defined(__GNUC__) && defined(__i386__)
+	int u0, u1, u2;
+	__asm__ __volatile__(
+		"cld \n\t"
+		"rep ; stosl \n\t"
+		: "=&D"(u0), "=&a"(u1), "=&c"(u2)
+		: "0"(dst), "1"(val), "2"(SDL_static_cast(Uint32, dwords))
+		: "memory");
+#else
+	size_t _n = (dwords + 3) / 4;
+	Uint32* _p = static_cast<Uint32*>(dst);
+	Uint32 _val = (val);
+	if (dwords == 0) {
+		return dst;
+	}
+	switch (dwords % 4) {
+	case 0:
+		do {
+			*_p++ = _val;
+			SDL_FALLTHROUGH;
+	case 3:
+		*_p++ = _val;
+		SDL_FALLTHROUGH;
+	case 2:
+		*_p++ = _val;
+		SDL_FALLTHROUGH;
+	case 1:
+		*_p++ = _val;
+		} while (--_n);
+	}
+#endif
+	return dst;
+}
+static void SDL_FillRect1(Uint8* pixels, int pitch, Uint32 color, int w, int h)
+{
+	int n;
+	Uint8* p = NULL;
+
+	while (h--) {
+		n = w;
+		p = pixels;
+
+		if (n > 3) {
+			switch ((uintptr_t)p & 3) {
+			case 1:
+				*p++ = (Uint8)color;
+				--n;
+				SDL_FALLTHROUGH;
+			case 2:
+				*p++ = (Uint8)color;
+				--n;
+				SDL_FALLTHROUGH;
+			case 3:
+				*p++ = (Uint8)color;
+				--n;
+			}
+			SDL_memset4(p, color, (n >> 2));
+		}
+		if (n & 3) {
+			p += (n & ~3);
+			switch (n & 3) {
+			case 3:
+				*p++ = (Uint8)color;
+				SDL_FALLTHROUGH;
+			case 2:
+				*p++ = (Uint8)color;
+				SDL_FALLTHROUGH;
+			case 1:
+				*p++ = (Uint8)color;
+			}
+		}
+		pixels += pitch;
+	}
+}
+
+static void SDL_FillRect2(Uint8* pixels, int pitch, Uint32 color, int w, int h)
+{
+	int n;
+	Uint16* p = NULL;
+
+	while (h--) {
+		n = w;
+		p = (Uint16*)pixels;
+
+		if (n > 1) {
+			if ((uintptr_t)p & 2) {
+				*p++ = (Uint16)color;
+				--n;
+			}
+			SDL_memset4(p, color, (n >> 1));
+		}
+		if (n & 1) {
+			p[n - 1] = (Uint16)color;
+		}
+		pixels += pitch;
+	}
+}
+
+static void SDL_FillRect3(Uint8* pixels, int pitch, Uint32 color, int w, int h)
+{
+#if SDL_BYTEORDER == SDL_LIL_ENDIAN
+	Uint8 b1 = (Uint8)(color & 0xFF);
+	Uint8 b2 = (Uint8)((color >> 8) & 0xFF);
+	Uint8 b3 = (Uint8)((color >> 16) & 0xFF);
+#elif SDL_BYTEORDER == SDL_BIG_ENDIAN
+	Uint8 b1 = (Uint8)((color >> 16) & 0xFF);
+	Uint8 b2 = (Uint8)((color >> 8) & 0xFF);
+	Uint8 b3 = (Uint8)(color & 0xFF);
+#endif
+	int n;
+	Uint8* p = NULL;
+
+	while (h--) {
+		n = w;
+		p = pixels;
+
+		while (n--) {
+			*p++ = b1;
+			*p++ = b2;
+			*p++ = b3;
+		}
+		pixels += pitch;
+	}
+}
+
+static void SDL_FillRect4(Uint8* pixels, int pitch, Uint32 color, int w, int h)
+{
+	while (h--) {
+		SDL_memset4(pixels, color, w);
+		pixels += pitch;
+	}
+}
+
+SDL_bool SDL_RectEmpty(const SDL_Rect* r) {
+	return (!r || r->w <= 0 || r->h <= 0) ? SDL_TRUE : SDL_FALSE;
+}
+
+int SDL_FillRects(SDL_Surface* dst, const SDL_Rect* rects, int count, Uint32 color);
+/*
+ * This function performs a fast fill of the given rectangle with 'color'
+ */
+int SDL_FillRect(SDL_Surface* dst, const SDL_Rect* rect, Uint32 color)
+{
+	if (!dst) {
+		//return SDL_InvalidParamError("SDL_FillRect(): dst");
+		return SDL_SetError("Parameter '%s' is invalid", "SDL_FillRect(): dst");
+	}
+
+	/* If 'rect' == NULL, then fill the whole surface */
+	if (!rect) {
+		rect = &dst->clip_rect;
+		/* Don't attempt to fill if the surface's clip_rect is empty */
+		if (SDL_RectEmpty(rect)) {
+			return 0;
+		}
+	}
+
+	return SDL_FillRects(dst, rect, 1, color);
+}
+
+#ifdef SDL_ARM_NEON_BLITTERS
+void FillRect8ARMNEONAsm(int32_t w, int32_t h, uint8_t* dst, int32_t dst_stride, uint8_t src);
+void FillRect16ARMNEONAsm(int32_t w, int32_t h, uint16_t* dst, int32_t dst_stride, uint16_t src);
+void FillRect32ARMNEONAsm(int32_t w, int32_t h, uint32_t* dst, int32_t dst_stride, uint32_t src);
+
+static void fill_8_neon(Uint8* pixels, int pitch, Uint32 color, int w, int h)
+{
+	FillRect8ARMNEONAsm(w, h, (uint8_t*)pixels, pitch >> 0, color);
+	return;
+}
+
+static void fill_16_neon(Uint8* pixels, int pitch, Uint32 color, int w, int h)
+{
+	FillRect16ARMNEONAsm(w, h, (uint16_t*)pixels, pitch >> 1, color);
+	return;
+}
+
+static void fill_32_neon(Uint8* pixels, int pitch, Uint32 color, int w, int h)
+{
+	FillRect32ARMNEONAsm(w, h, (uint32_t*)pixels, pitch >> 2, color);
+	return;
+}
+#endif
+
+#ifdef SDL_ARM_SIMD_BLITTERS
+void FillRect8ARMSIMDAsm(int32_t w, int32_t h, uint8_t* dst, int32_t dst_stride, uint8_t src);
+void FillRect16ARMSIMDAsm(int32_t w, int32_t h, uint16_t* dst, int32_t dst_stride, uint16_t src);
+void FillRect32ARMSIMDAsm(int32_t w, int32_t h, uint32_t* dst, int32_t dst_stride, uint32_t src);
+
+static void fill_8_simd(Uint8* pixels, int pitch, Uint32 color, int w, int h)
+{
+	FillRect8ARMSIMDAsm(w, h, (uint8_t*)pixels, pitch >> 0, color);
+	return;
+}
+
+static void fill_16_simd(Uint8* pixels, int pitch, Uint32 color, int w, int h)
+{
+	FillRect16ARMSIMDAsm(w, h, (uint16_t*)pixels, pitch >> 1, color);
+	return;
+}
+
+static void fill_32_simd(Uint8* pixels, int pitch, Uint32 color, int w, int h)
+{
+	FillRect32ARMSIMDAsm(w, h, (uint32_t*)pixels, pitch >> 2, color);
+	return;
+}
+#endif
+
+int SDL_FillRects(SDL_Surface* dst, const SDL_Rect* rects, int count, Uint32 color)
+{
+	SDL_Rect clipped;
+	Uint8* pixels;
+	const SDL_Rect* rect;
+	void (*fill_function)(Uint8 * pixels, int pitch, Uint32 color, int w, int h) = NULL;
+	int i;
+
+	if (!dst) {
+		return SDL_SetError("Parameter '%s' is invalid", "SDL_FillRects(): dst");
+	}
+
+	/* Nothing to do */
+	if (dst->w == 0 || dst->h == 0) {
+		return 0;
+	}
+
+	/* Perform software fill */
+	if (!dst->pixels) {
+		return SDL_SetError("SDL_FillRects(): You must lock the surface");
+	}
+
+	if (!rects) {
+		//return SDL_InvalidParamError("SDL_FillRects(): rects");
+		return SDL_SetError("Parameter '%s' is invalid", "SDL_FillRects(): rects");
+	}
+
+	/* This function doesn't usually work on surfaces < 8 bpp
+	 * Except: support for 4bits, when filling full size.
+	 */
+	if (dst->format->BitsPerPixel < 8) {
+		if (count == 1) {
+			const SDL_Rect* r = &rects[0];
+			if (r->x == 0 && r->y == 0 && r->w == dst->w && r->h == dst->h) {
+				if (dst->format->BitsPerPixel == 4) {
+					Uint8 b = (((Uint8)color << 4) | (Uint8)color);
+					memset(dst->pixels, b, (size_t)dst->h * dst->pitch);
+					return 1;
+				}
+			}
+		}
+		return SDL_SetError("SDL_FillRects(): Unsupported surface format");
+	}
+
+#ifdef SDL_ARM_NEON_BLITTERS
+	if (SDL_HasNEON() && dst->format->BytesPerPixel != 3 && !fill_function) {
+		switch (dst->format->BytesPerPixel) {
+		case 1:
+			fill_function = fill_8_neon;
+			break;
+		case 2:
+			fill_function = fill_16_neon;
+			break;
+		case 4:
+			fill_function = fill_32_neon;
+			break;
+		}
+	}
+#endif
+#ifdef SDL_ARM_SIMD_BLITTERS
+	if (SDL_HasARMSIMD() && dst->format->BytesPerPixel != 3 && !fill_function) {
+		switch (dst->format->BytesPerPixel) {
+		case 1:
+			fill_function = fill_8_simd;
+			break;
+		case 2:
+			fill_function = fill_16_simd;
+			break;
+		case 4:
+			fill_function = fill_32_simd;
+			break;
+		}
+	}
+#endif
+
+	if (!fill_function) {
+		switch (dst->format->BytesPerPixel) {
+		case 1:
+		{
+			color |= (color << 8);
+			color |= (color << 16);
+#ifdef __SSE__
+			if (SDL_HasSSE()) {
+				fill_function = SDL_FillRect1SSE;
+				break;
+			}
+#endif
+			fill_function = SDL_FillRect1;
+			break;
+		}
+
+		case 2:
+		{
+			color |= (color << 16);
+#ifdef __SSE__
+			if (SDL_HasSSE()) {
+				fill_function = SDL_FillRect2SSE;
+				break;
+			}
+#endif
+			fill_function = SDL_FillRect2;
+			break;
+		}
+
+		case 3:
+			/* 24-bit RGB is a slow path, at least for now. */
+		{
+			fill_function = SDL_FillRect3;
+			break;
+		}
+
+		case 4:
+		{
+#ifdef __SSE__
+			if (SDL_HasSSE()) {
+				fill_function = SDL_FillRect4SSE;
+				break;
+			}
+#endif
+			fill_function = SDL_FillRect4;
+			break;
+		}
+
+		default:
+			return SDL_SetError("Unsupported pixel format");
+		}
+	}
+
+	for (i = 0; i < count; ++i) {
+		rect = &rects[i];
+		/* Perform clipping */
+		if (!SDL_IntersectRect(rect, &dst->clip_rect, &clipped)) {
+			continue;
+		}
+		rect = &clipped;
+
+		pixels = (Uint8*)dst->pixels + rect->y * dst->pitch +
+			rect->x * dst->format->BytesPerPixel;
+
+		fill_function(pixels, dst->pitch, color, rect->w, rect->h);
+	}
+
+	/* We're done! */
 	return 0;
 }

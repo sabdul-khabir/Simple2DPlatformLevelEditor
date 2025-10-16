@@ -227,7 +227,12 @@ public:
 
 	// Windows helper functions
 	WindowsHelper windows;
+	PWSTR WindowName;
+	HWND WindowHandle;
 
+	HWND GetWindow(void);
+	void SetWindowTitle(const char* title);
+	void SetWindowName(const TCHAR* name);
 public:
 	SimpleEditorProgram();
 };

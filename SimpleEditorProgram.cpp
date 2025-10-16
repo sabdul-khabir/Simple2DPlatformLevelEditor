@@ -9,6 +9,7 @@
 #include "SharedPlatformCode.h"
 #include <algorithm>
 #include "LevelFile.h"
+#include "SimpleAnimation.h"
 
 void SimpleEditorProgram::Init(HWND hWnd)
 {
@@ -369,7 +370,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		cp.width = createBox.right - createBox.left;
 		cp.height = createBox.bottom - createBox.top;
 		cp.moveCropUpperX = cp.moveCropUpperY = 1.0f;
-		cp.moveCycleTypeX = cp.moveCycleTypeY = Animation::Repeat;
+		cp.moveCycleTypeX = cp.moveCycleTypeY = SimpleAnimation::Repeat;
 		cp.moveIntervalX = cp.moveIntervalY = 1000;
 		cp.moveFuncX = cp.moveFuncY = MT_Linear;
 		cp.rotPoint = cp.skewPoint = cp.scalePoint = PointTopLeft;
@@ -939,8 +940,8 @@ void SimpleEditorProgram::SelectGeometry(std::deque<Platform>::iterator selected
 			d.moveCropUpperX = atof(windows.GetBoxText(hwndCropUX).c_str());
 			d.moveCropUpperY = atof(windows.GetBoxText(hwndCropUY).c_str());
 
-			d.moveCycleTypeX = (windows.GetDropdownItem(hwndCycleX) == 0 ? Animation::Repeat : Animation::Reverse);
-			d.moveCycleTypeY = (windows.GetDropdownItem(hwndCycleY) == 0 ? Animation::Repeat : Animation::Reverse);
+			d.moveCycleTypeX = (windows.GetDropdownItem(hwndCycleX) == 0 ? SimpleAnimation::Repeat : SimpleAnimation::Reverse);
+			d.moveCycleTypeY = (windows.GetDropdownItem(hwndCycleY) == 0 ? SimpleAnimation::Repeat : SimpleAnimation::Reverse);
 		}
 
 		// If there is an active selection
@@ -967,8 +968,8 @@ void SimpleEditorProgram::SelectGeometry(std::deque<Platform>::iterator selected
 			windows.SetBoxText(hwndCropUX, StringFactory(selectedGeom->def.moveCropUpperX));
 			windows.SetBoxText(hwndCropUY, StringFactory(selectedGeom->def.moveCropUpperY));
 
-			windows.SetDropdownItem(hwndCycleX, (selectedGeom->def.moveCycleTypeX == Animation::Repeat ? 0 : 1));
-			windows.SetDropdownItem(hwndCycleY, (selectedGeom->def.moveCycleTypeY == Animation::Repeat ? 0 : 1));
+			windows.SetDropdownItem(hwndCycleX, (selectedGeom->def.moveCycleTypeX == SimpleAnimation::Repeat ? 0 : 1));
+			windows.SetDropdownItem(hwndCycleY, (selectedGeom->def.moveCycleTypeY == SimpleAnimation::Repeat ? 0 : 1));
 
 			// Display the geometry properties window
 			ShowWindow(hwndGeomProperties, SW_NORMAL);
@@ -1124,7 +1125,24 @@ void SimpleEditorProgram::Invalidate(void)
 
 bool SimpleEditorProgram::OnPaint(HDC hdc)
 {
-	
+	//Flip slash Copy
+	return true;
+}
+
+HWND SimpleEditorProgram::GetWindow(void)
+{
+	return this->WindowHandle;
+}
+
+void SimpleEditorProgram::SetWindowTitle(const char* title)
+{
+	//this->WindowName = title;
+	::SetWindowTextA(this->WindowHandle, title);
+}
+
+void SimpleEditorProgram::SetWindowName(const TCHAR* name)
+{
+	//this->WindowName = name;
 }
 // Application entry point
 void Simple2DStart()

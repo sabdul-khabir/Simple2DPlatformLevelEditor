@@ -115,32 +115,15 @@ SimpleGeometry SimpleRender::MakeRectangleGeometry(int width, int height)//x1 = 
 }
 
 
-HWND SimpleRender::GetWindow(void)
-{
-	return this->WindowHandle;
-}
-
-void SimpleRender::SetWindowTitle(const char* title)
-{
-	//this->WindowName = title;
-	::SetWindowTextA(this->WindowHandle, title);
-}
-
-void SimpleRender::SetWindowName(const TCHAR* name)
-{
-	//this->WindowName = name;
-}
-
-void SimpleRender::SetBackgroundColour(Colour)
-{
-
-}
-
 void SimpleRender::SetResizableWindow(bool isResizable)
 {
 
 }
 
+void SimpleRender::SetBackgroundColour(Colour c)
+{
+
+}
 
 ImageBrush SimpleRender::SetBrush(ImageBrush b, HDC hdc)
 {
@@ -154,7 +137,6 @@ ImageBrush SimpleRender::SetBrush(Colour c, HDC hdc)
 	b.MakeBrushCurrent(hdc);
 	return b;
 }
-
 
 TextAsset SimpleRender::MakeTextFormat(const TCHAR* font, float size, DWRITE_TEXT_ALIGNMENT align)
 {
@@ -201,7 +183,6 @@ void SimpleRender::Text(int x, int y, const char* text, Colour c, int rightBound
 	DrawTextA(hdc, text, -1, &txtBounds, 0);
 }
 
-
 void SimpleRender::DrawRectangle(int left, int top, int right, int bottom, HDC hdc)
 {
 	Rectangle(hdc, left, top, right, bottom);
@@ -214,8 +195,6 @@ void SimpleRender::FillRoundedRectangleWH(int left, int top, int width, int heig
 
 void SimpleRender::LineWH(int left, int top, int right, int bottom, float thickness, HDC hdc)
 {
-
-
 	MoveToEx(hdc, left, top, (LPPOINT)NULL);
 	LineTo(hdc, right, bottom);
 	//MoveToEx(hdc, (int)x, (int)y - 10, (LPPOINT)NULL);

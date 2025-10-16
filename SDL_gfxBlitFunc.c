@@ -28,7 +28,7 @@ Andreas Schiffler -- aschiffler at ferzkopp dot net
 */
 
 #include "SDL_gfxBlitFunc.h"
-
+#include "SDL_Defs.h"
 /*!  
 \brief Alpha adjustment table for custom blitter.
 

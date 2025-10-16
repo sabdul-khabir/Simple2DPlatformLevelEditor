@@ -144,12 +144,12 @@ class LevelFile
       d.moveFuncX = (MovementType)sr.GetInt();  d.moveIntervalX = sr.GetInt();
       d.moveAmplitudeX = sr.GetDouble(); d.moveBaseX = sr.GetDouble();
       d.moveCropLowerX = sr.GetDouble();  d.moveCropUpperX = sr.GetDouble();
-      d.moveCycleTypeX = (Animation::CycleType)sr.GetInt();
+      d.moveCycleTypeX = (SimpleAnimation::CycleType)sr.GetInt();
 
       d.moveFuncY = (MovementType)sr.GetInt(); d.moveIntervalY = sr.GetInt();
       d.moveAmplitudeY = sr.GetDouble(); d.moveBaseY = sr.GetDouble();
       d.moveCropLowerY = sr.GetDouble(); d.moveCropUpperY = sr.GetDouble();
-      d.moveCycleTypeY = (Animation::CycleType)sr.GetInt();
+      d.moveCycleTypeY = (SimpleAnimation::CycleType)sr.GetInt();
    }
 
    static void SaveGeometryDefinition(const GeometryDefinition& d, LevelFileIO& sr)
