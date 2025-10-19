@@ -33,11 +33,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
     LoadStringW(hInstance, IDC_SIMPLE2DPLATFORMLEVELEDITOR, szWindowClass, MAX_LOADSTRING);
 
-    //gSimpleEditor.SetWindowTitle(szTitle);
-    gSimpleEditor.SetWindowName(szWindowClass);
-    gSimpleEditor.ResolutionX = 640;
-    gSimpleEditor.ResolutionY = 480;
-
     MyRegisterClass(hInstance);
 
     // Perform application initialization:
@@ -62,8 +57,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
-
-        gSimpleEditor.DrawScene();
     }
 
     return (int) msg.wParam;

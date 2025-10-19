@@ -110,7 +110,7 @@ unsigned char* GenericLoader(const char* lpszPathName, int* pWidth, int* pHeight
 	return data;
 }
 
-SDL_Surface* LoadImageFile(const char* filename)
+SDL_Surface* LoadImageFile(const char* filename, int* out_w, int* out_h, int* out_c)
 {
 	//FIBITMAP* fib = GenericLoader(filename, 0);
 	int w, h, c;
@@ -132,6 +132,10 @@ SDL_Surface* LoadImageFile(const char* filename)
 
 	stbi_image_free(data);
 	data = NULL;
+
+	if (out_w != NULL) *out_w = w;
+	if (out_h != NULL) *out_h = h;
+	if (out_c != NULL) *out_c = c;
 
 	return surf;
 }

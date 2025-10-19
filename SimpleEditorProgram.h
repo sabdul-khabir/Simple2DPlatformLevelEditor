@@ -3,7 +3,7 @@
 #include "SharedPlatformCode.h"
 #include <tchar.h>
 #include <deque>
-#include "SimpleRender.h"
+#include "SimpleRenderSDL.h"
 #include <D2d1_1helper.h>
 
 // Editor modes
@@ -72,7 +72,7 @@ struct SurfaceConstraints {
 struct Surface {
 
 	// The image to use as a tile
-	ImageBrush tile;
+	ImageBrushSDL tile;
 };
 
 
@@ -88,11 +88,16 @@ struct Platform {
 };
 
 // Main application class
-class SimpleEditorProgram : public SimpleRender
+class SimpleEditorProgram : public SimpleRenderSDL
 {
 	void Invalidate(void);
+	int ResolutionX;
+	int ResolutionY;
+	//Limit
+	SimpleGeometry* Screen;
 
 public:
+
 	void Init(HWND);
 	void Close(void);
 
@@ -118,11 +123,11 @@ public:
 	SurfaceConstraints constraints[SurfaceTypes];
 
 	// The sprite to use for the player
-	Image player;
+	ImageSDL player;
 
 	// The background and 'mediumground' images
-	Image background;
-	Image mediumground;
+	ImageSDL background;
+	ImageSDL mediumground;
 
 	// All the landscape objects (platforms and walls)
 	std::deque<Platform> worldObjects;

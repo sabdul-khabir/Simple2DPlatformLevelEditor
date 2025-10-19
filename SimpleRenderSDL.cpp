@@ -3,6 +3,8 @@
 #include "SDL_gfxPrimitives.h"
 #include "stb_image.h"
 #include "herrors.h"
+#include "SimpleColour.h"
+#include "ImageLoader.h"
 
 SimpleRenderSDL::SimpleRenderSDL() 
 {
@@ -140,7 +142,8 @@ void SimpleRenderSDL::Clear(int r, int g, int b, int a)
 
 void SimpleRenderSDL::Text(int x, int y, const char* text, Colour c, int rightBounds, int bottomBounds)
 {
-
+	const COLORREF cref = GetColourRGB(c);
+	String(x, y, text, GetRValue(cref), GetGValue(cref), GetBValue(cref), 255);
 }
 
 void SimpleRenderSDL::DrawRectangle(int left, int top, int right, int bottom)
@@ -164,4 +167,117 @@ void SimpleRenderSDL::LineWH(int left, int top, int right, int bottom, float thi
 void SimpleRenderSDL::DrawRectangleWH(int left, int top, int width, int height)
 {
 	Rectangle(left, top, left + width, top + height, brushColor.r, brushColor.g, brushColor.b, brushColor.unused);
+}
+
+void SimpleRenderSDL::Blt(SDL_Surface* s, int x, int y)
+{
+
+}
+
+void SimpleRenderSDL::FillGeom(SimpleGeometry geo)
+{
+	//fill using current brush
+}
+//Delete the returned/converted string when you are finished with it
+const char* ConvertToNarrow(const TCHAR* orig)
+{
+	// Convert the wchar_t string to a char* string. Record
+	// the length of the original string and add 1 to it to
+	// account for the terminating null character.
+	size_t origsize = wcslen(orig) + 1;
+	size_t convertedChars = 0;
+
+	// Allocate two bytes in the multibyte output string for every wide
+	// character in the input string (including a wide character
+	// null). Because a multibyte character can be one or two bytes,
+	// you should allot two bytes for each character. Having extra
+	// space for the new string isn't an error, but having
+	// insufficient space is a potential security problem.
+	const size_t newsize = origsize * 2;
+	// The new string will contain a converted copy of the original
+	// string plus the type of string appended to it.
+	char* resmem = new char[newsize];
+
+	// Put a copy of the converted string into nstring
+	wcstombs_s(&convertedChars, resmem, newsize, orig, _TRUNCATE);
+
+	return resmem;
+}
+
+ImageSDL SimpleRenderSDL::MakeImage(const TCHAR* image)
+{
+	int w = 0;
+	int h = 0;
+	const char* imageA = ConvertToNarrow(image);
+	SDL_Surface* surf = LoadImageFile(imageA, &w, &h);
+
+	//
+	delete[] imageA;
+	imageA = NULL;
+
+	if (NULL == surf)
+	{
+		return ImageSDL();
+	}
+
+	ImageSDL i;
+	i.hBitmap = surf;
+	i.width = w;
+	i.height = h;
+	i.name = image;
+
+	return i;
+}
+
+ImageBrushSDL SimpleRenderSDL::MakeBrush(ImageSDL pImage, D2D1_EXTEND_MODE hmode, D2D1_EXTEND_MODE vmode)
+{
+	ImageBrushSDL b;
+	b.hBrush = pImage;
+
+	return b;
+}
+
+ImageBrushSDL SimpleRenderSDL::MakeBrush(Colour c)
+{
+	ImageBrushSDL b;
+	b.c = c;
+
+	return b;
+}
+
+void SimpleRenderSDL::SetBackgroundColour(Colour c)
+{
+	clearColor = c;
+}
+
+void SimpleRenderSDL::SetResizableWindow(bool isResizable)
+{
+
+}
+//
+ImageBrushSDL SimpleRenderSDL::SetBrush(ImageBrushSDL b)
+{
+	auto oldBrush = currentBrush;
+	currentBrush = b;
+	return oldBrush;
+}
+
+ImageBrushSDL SimpleRenderSDL::SetBrush(Colour c)
+{
+	auto oldBrush = currentBrush;
+	currentBrush = MakeBrush(c);
+	return oldBrush;
+}
+
+TextAssetSDL SimpleRenderSDL::MakeTextFormat(const TCHAR* font, float size, DWRITE_TEXT_ALIGNMENT align)
+{
+	TextAssetSDL ta;
+
+	ta.hFont;
+	return ta;
+}
+
+void SimpleRenderSDL::SetTextFormat(TextAssetSDL ta)
+{
+	currentFont = ta;
 }

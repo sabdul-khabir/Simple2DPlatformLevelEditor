@@ -82,14 +82,13 @@ private:
 // Shared code
 class SharedTools
 {
-	SimpleRender *renderer;
 
 public:
-	SharedTools() : renderer(nullptr) {}
-	SharedTools(SimpleRender*r) : renderer(r) {}
+	SharedTools() {}
 
 	// Create Direct2D geometry from GeometryDefinition description
 	SimpleGeometry CreateGeometry(GeometryDefinition &obj);
+	SimpleGeometry MakeRectangleGeometry(int width, int height);
 };
 
 #endif

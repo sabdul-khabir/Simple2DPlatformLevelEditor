@@ -92,28 +92,6 @@ ImageBrush SimpleRender::MakeBrush(Colour c)
 
 	return ib;
 }
-SimpleGeometry SimpleRender::MakeRectangleGeometry(int width, int height)//x1 = 0, y1 = 0
-{
-	rect<float> rc;
-	rc.pos = { 0.0f, 0.0f };
-	rc.size = { (float)width, (float)height };
-#if 0
-	ID2D1Geometry* g = static_cast<ID2D1Geometry*>(Get());
-	ID2D1TransformedGeometry* t = internalTransform(m);
-	return Geometry(t, fillType, relativeDrawPos);
-	----
-
-	ID2D1RectangleGeometry* geom;
-
-	HRESULT hr = Direct2D->CreateRectangleGeometry(D2D1::RectF(
-		static_cast<float>(x1), static_cast<float>(y1), static_cast<float>(x2), static_cast<float>(y2)), &geom);
-
-	if (SUCCEEDED(hr))
-		return Geometry(geom, Geometry::Filled, Default);
-#endif
-	return SimpleGeometry(rc);
-}
-
 
 void SimpleRender::SetResizableWindow(bool isResizable)
 {
