@@ -24,8 +24,12 @@ WindowsHelper::WindowsHelper()
 // Make an empty rebar control
 HWND WindowsHelper::CreateRebarControl(HWND parent)
 {
+	//HWND hwnd = CreateWindowEx(0, REBARCLASSNAME, NULL,
+	//	WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | CCS_NODIVIDER | RBS_VARHEIGHT,
+	//	0, 0, 0, 0, parent, NULL, HINST_THISCOMPONENT, NULL);
+
 	HWND hwnd = CreateWindowEx(0, REBARCLASSNAME, NULL,
-		WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | CCS_NODIVIDER | RBS_VARHEIGHT,
+		WS_CHILD | WS_VISIBLE | CCS_NODIVIDER | RBS_VARHEIGHT,
 		0, 0, 0, 0, parent, NULL, HINST_THISCOMPONENT, NULL);
 
 	if (!hwnd) throw;

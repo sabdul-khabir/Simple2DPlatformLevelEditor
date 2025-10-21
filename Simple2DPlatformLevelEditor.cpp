@@ -4,6 +4,7 @@
 #include "framework.h"
 #include "Simple2DPlatformLevelEditor.h"
 #include "SimpleEditorProgram.h"
+#include "herrors.h"
 
 #define MAX_LOADSTRING 100
 
@@ -28,6 +29,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     UNREFERENCED_PARAMETER(lpCmdLine);
 
     // TODO: Place code here.
+    // 
+    // Initialize debug file
+    InitDebugFile();
 
     // Initialize global strings
     LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
@@ -47,7 +51,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     gSimpleEditor.SetWindowName(L"SimplePlatformer Level Editor by Katy Coe");
     gSimpleEditor.SetBackgroundColour(Colour::Black);
     gSimpleEditor.SetResizableWindow(false);
-    gSimpleEditor.SetupResources();
+    //gSimpleEditor.SetupResources();
 
     // Main message loop:
     while (GetMessage(&msg, nullptr, 0, 0))
@@ -58,6 +62,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             DispatchMessage(&msg);
         }
     }
+
+    CloseDebugFile();
 
     return (int) msg.wParam;
 }
@@ -89,7 +95,6 @@ ATOM MyRegisterClass(HINSTANCE hInstance)
 
     return RegisterClassExW(&wcex);
 }
-
 //
 //   FUNCTION: InitInstance(HINSTANCE, int)
 //
@@ -104,8 +109,23 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 {
    hInst = hInstance; // Store instance handle in our global variable
 
+   //NOTE: We use system metrics to get the exact client area we want
+   int w_x = CW_USEDEFAULT;
+   int w_w = 800 + (GetSystemMetrics(SM_CXFIXEDFRAME) * 2);
+   int w_y = CW_USEDEFAULT;
+   int w_h = 600 + GetSystemMetrics(SM_CYCAPTION) + (GetSystemMetrics(SM_CYFIXEDFRAME) * 2) + GetSystemMetrics(SM_CYMENU);
+
+
+   RECT rcOwner;
+
+   HWND hwndOwner = GetDesktopWindow();
+   GetWindowRect(hwndOwner, &rcOwner);
+
+   w_x = (rcOwner.right / 2) - (w_w / 2);
+   w_y = (rcOwner.bottom / 2) - (w_h / 2);
+
    HWND hWnd = CreateWindowW(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW,
-      CW_USEDEFAULT, 0, CW_USEDEFAULT, 0, nullptr, nullptr, hInstance, nullptr);
+      w_x, w_y, w_w, w_h, nullptr, nullptr, hInstance, nullptr);
 
    if (!hWnd)
    {
@@ -115,7 +135,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
    ShowWindow(hWnd, nCmdShow);
    UpdateWindow(hWnd);
 
-   gSimpleEditor.WindowHandle = hWnd;
+   //gSimpleEditor.WindowHandle = hWnd;
 
    return TRUE;
 }

@@ -5,6 +5,7 @@
 #include "herrors.h"
 #include "SimpleColour.h"
 #include "ImageLoader.h"
+#include "SDL_gfxBlitFunc.h"
 
 SimpleRenderSDL::SimpleRenderSDL() 
 {
@@ -69,9 +70,11 @@ void SimpleRenderSDL::Close(void) {
 
 	if (hBitmap) {
 		DeleteObject(hBitmap);
+		hBitmap = NULL;
 	}
 	if (screen) {
 		SDL_FreeSurface(screen);
+		screen = NULL;
 	}
 	ZeroVars();
 }
@@ -153,34 +156,76 @@ void SimpleRenderSDL::DrawRectangle(int left, int top, int right, int bottom)
 
 	DrawRectangleWH(left, top, w, h);
 }
-
+#define GetAValue(rgb)      (LOBYTE((rgb)>>24))
 void SimpleRenderSDL::FillRoundedRectangleWH(int left, int top, int width, int height, int rx, int ry)
 {
-	roundedRectangleRGBA(screen, left, top, left + width, top + height, rx, brushColor.r, brushColor.g, brushColor.b, brushColor.unused);
+	const COLORREF cref = GetColourRGB(currentBrush.c);
+	SDL_Color col;
+	col.r = GetRValue(cref);
+	col.g = GetGValue(cref);
+	col.b = GetBValue(cref);
+	col.unused = 255;
+	roundedRectangleRGBA(screen, left, top, left + width, top + height, rx, col.r, col.g, col.b, col.unused);
 }
 
 void SimpleRenderSDL::LineWH(int left, int top, int right, int bottom, float thickness)
 {
-	Line(left, top, left + right, top + bottom, brushColor.r, brushColor.g, brushColor.b, brushColor.unused);
+	const COLORREF cref = GetColourRGB(currentBrush.c);
+	SDL_Color col;
+	col.r = GetRValue(cref);
+	col.g = GetGValue(cref);
+	col.b = GetBValue(cref);
+	col.unused = 255;
+	Line(left, top, left + right, top + bottom, col.r, col.g, col.b, col.unused);
 }
 
 void SimpleRenderSDL::DrawRectangleWH(int left, int top, int width, int height)
 {
-	Rectangle(left, top, left + width, top + height, brushColor.r, brushColor.g, brushColor.b, brushColor.unused);
+	const COLORREF cref = GetColourRGB(currentBrush.c);
+	SDL_Color col;
+	col.r = GetRValue(cref);
+	col.g = GetGValue(cref);
+	col.b = GetBValue(cref);
+	col.unused = 255;
+	Rectangle(left, top, left + width, top + height, col.r, col.g, col.b, col.unused);
 }
 
 void SimpleRenderSDL::Blt(SDL_Surface* s, int x, int y)
 {
+	SDL_Rect dst;
+	dst.x = x;
+	dst.y = y;
+	dst.w = s->w;
+	dst.h = s->h;
 
+	SDL_Rect src;
+	src.x = 0;
+	src.y = 0;
+	src.w = s->w;
+	src.h = s->h;
+	//SDL_BlitSurface(s, &src, screen, &dst);
+
+	SDL_gfxBlitRGBA(s, &src, screen, &dst);
+	//auto r = MakeBrush(Colour::Yellow);
+	SetBrush(Colour::Yellow);
+	DrawRectangleWH(x, y, s->w, s->h);
 }
 
 void SimpleRenderSDL::FillGeom(SimpleGeometry geo)
 {
-	//fill using current brush
+	//fill using current brushd
+	SDL_Rect rc;
+	auto col = GetColourRGB(currentBrush.c);
+
+	SDL_FillRect(screen, &rc, col);
 }
 //Delete the returned/converted string when you are finished with it
 const char* ConvertToNarrow(const TCHAR* orig)
 {
+	if (orig == NULL)
+	{
+		orig = L"";
+	}
 	// Convert the wchar_t string to a char* string. Record
 	// the length of the original string and add 1 to it to
 	// account for the terminating null character.

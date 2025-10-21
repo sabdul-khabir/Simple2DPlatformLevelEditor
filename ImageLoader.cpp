@@ -1,4 +1,6 @@
 #include "ImageLoader.h"
+#define STBI_ONLY_BMP
+#define STBI_ONLY_PNG
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 #include "herrors.h"
@@ -106,7 +108,7 @@ unsigned char* GenericLoader(const char* lpszPathName, int* pWidth, int* pHeight
 		return NULL;
 	}
 
-	TRACE("Loaded :%s OK", lpszPathName);
+	TRACE("Loaded :%s OK w:%i h:%i c:%i desired:%i", lpszPathName, (pWidth != NULL) ? (*pWidth) : 0, (pHeight != NULL) ? (*pHeight) : 0, (pChannels != NULL) ? (*pChannels) : 0, desiredChannels);
 	return data;
 }
 
@@ -117,6 +119,7 @@ SDL_Surface* LoadImageFile(const char* filename, int* out_w, int* out_h, int* ou
 	unsigned char* data = GenericLoader(filename, &w, &h, &c, 4);
 	if (data == NULL)
 	{
+		TRACE("LoadIMageFile(%s) - Unable to load");
 		return NULL;
 	}
 	//if (NULL == fib)return NULL;
@@ -127,6 +130,8 @@ SDL_Surface* LoadImageFile(const char* filename, int* out_w, int* out_h, int* ou
 	{
 		stbi_image_free(data);
 		data = NULL;
+
+		TRACE("LoadImageFile(%s) - unable to get SDL Surface", filename);
 		return NULL;
 	}
 
@@ -137,5 +142,6 @@ SDL_Surface* LoadImageFile(const char* filename, int* out_w, int* out_h, int* ou
 	if (out_h != NULL) *out_h = h;
 	if (out_c != NULL) *out_c = c;
 
+	TRACE("LoadImageFile(%s, width:%i height:%i channels:%i", filename, (out_w != NULL) ? *out_w : 0, (out_h != NULL) ? *out_h : 0, (out_c != NULL) ? *out_c : 0);
 	return surf;
 }

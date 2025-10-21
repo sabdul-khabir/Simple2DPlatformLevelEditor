@@ -48,8 +48,8 @@ private:
 	int svWidth, svHeight;
 
 	//Brushes
-	SDL_Color brushColor;
-	SDL_Surface* brushImage;
+	//SDL_Color brushColor;
+	//SDL_Surface* brushImage;
 	Colour clearColor;
 	ImageBrushSDL currentBrush;
 	TextAssetSDL currentFont;

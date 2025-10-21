@@ -303,39 +303,169 @@ to the destination 'a' values.
 
 \param info The blit info to use.
 */
-void _SDL_gfxBlitBlitterRGBA(SDL_gfxBlitInfo * info)
-{
-	int       width = info->d_width;
-	int       height = info->d_height;
-	Uint8    *src = info->s_pixels;
-	int       srcskip = info->s_skip;
-	Uint8    *dst = info->d_pixels;
-	int       dstskip = info->d_skip;
-	SDL_PixelFormat *srcfmt = info->src;
-	SDL_PixelFormat *dstfmt = info->dst;
-	Uint8       srcbpp = srcfmt->BytesPerPixel;
-	Uint8       dstbpp = dstfmt->BytesPerPixel;
+
+void _SDL_gfxBlitBlitterRGBA(SDL_gfxBlitInfo* info) {
+	int width = info->d_width;
+	int height = info->d_height;
+	Uint8* src = info->s_pixels;
+	int srcskip = info->s_skip;
+	Uint8* dst = info->d_pixels;
+	int dstskip = info->d_skip;
+	SDL_PixelFormat* srcfmt = info->src;
+	SDL_PixelFormat* dstfmt = info->dst;
+	Uint8 srcbpp = srcfmt->BytesPerPixel;
+	Uint8 dstbpp = dstfmt->BytesPerPixel;
 
 	while (height--) {
-		GFX_DUFFS_LOOP4( {
-			Uint32 pixel;
-			unsigned sR;
-			unsigned sG;
-			unsigned sB;
-			unsigned sA;
-			unsigned dR;
-			unsigned dG;
-			unsigned dB;
-			unsigned dA;
-			unsigned sAA;
-			GFX_DISASSEMBLE_RGBA(src, srcbpp, srcfmt, pixel, sR, sG, sB, sA);
-			GFX_DISASSEMBLE_RGBA(dst, dstbpp, dstfmt, pixel, dR, dG, dB, dA);
-			sAA=GFX_ALPHA_ADJUST_ARRAY[sA & 255];
-			GFX_ALPHA_BLEND(sR, sG, sB, sAA, dR, dG, dB);
-			dA |= sAA;
-			GFX_ASSEMBLE_RGBA(dst, dstbpp, dstfmt, dR, dG, dB, dA);
-			src += srcbpp; dst += dstbpp;
-		}, width);
+		{
+			int n = (width + 3) / 4;
+			TRACE("Height:%i n:%i wiidth:%i widthAND3:%i dstskip:%i srcskip:%i src:%p dst:%p", height, n, width, width & 3, dstskip, srcskip,dst,src);
+			switch (width & 3) {
+			case 0:
+				do {
+					{
+						Uint32 pixel;
+						unsigned sR;
+						unsigned sG;
+						unsigned sB;
+						unsigned sA;
+						unsigned dR;
+						unsigned dG;
+						unsigned dB;
+						unsigned dA;
+						unsigned sAA;
+						do {
+							pixel = *((Uint32*)(src));
+							{
+								sR = ((pixel & srcfmt->Rmask) >> srcfmt->Rshift) << srcfmt->Rloss;
+								sG = ((pixel & srcfmt->Gmask) >> srcfmt->Gshift) << srcfmt->Gloss;
+								sB = ((pixel & srcfmt->Bmask) >> srcfmt->Bshift) << srcfmt->Bloss;
+								sA = ((pixel & srcfmt->Amask) >> srcfmt->Ashift) << srcfmt->Aloss;
+							};
+							pixel &= ~srcfmt->Amask;
+						} while (0);
+						do {
+							pixel = *((Uint32*)(dst));
+							{
+								dR = ((pixel & dstfmt->Rmask) >> dstfmt->Rshift) << dstfmt->Rloss;
+								dG = ((pixel & dstfmt->Gmask) >> dstfmt->Gshift) << dstfmt->Gloss;
+								dB = ((pixel & dstfmt->Bmask) >> dstfmt->Bshift) << dstfmt->Bloss;
+								dA = ((pixel & dstfmt->Amask) >> dstfmt->Ashift) << dstfmt->Aloss;
+							};
+							pixel &= ~dstfmt->Amask;
+						} while (0);
+						sAA = GFX_ALPHA_ADJUST_ARRAY[sA & 255];
+						do {
+							dR = (((sR - dR) * (sAA)) / 255) + dR;
+							dG = (((sG - dG) * (sAA)) / 255) + dG;
+							dB = (((sB - dB) * (sAA)) / 255) + dB;
+						} while (0);
+						dA |= sAA;
+						{
+							Uint32 pixel;
+							{
+								pixel = ((dR >> dstfmt->Rloss) << dstfmt->Rshift) | ((dG >> dstfmt->Gloss) << dstfmt->Gshift) | ((dB >> dstfmt->Bloss) << dstfmt->Bshift) | ((dA << dstfmt->Aloss) << dstfmt->Ashift);
+							}; *((Uint32*)(dst)) = pixel;
+						};
+						src += srcbpp;
+						dst += dstbpp;
+					};
+			case 3: {
+				Uint32 pixel; unsigned sR; unsigned sG; unsigned sB; unsigned sA; unsigned dR; unsigned dG; unsigned dB; unsigned dA; unsigned sAA; do {
+					pixel = *((Uint32*)(src));
+					{
+						sR = ((pixel & srcfmt->Rmask) >> srcfmt->Rshift) << srcfmt->Rloss;
+						sG = ((pixel & srcfmt->Gmask) >> srcfmt->Gshift) << srcfmt->Gloss;
+						sB = ((pixel & srcfmt->Bmask) >> srcfmt->Bshift) << srcfmt->Bloss;
+						sA = ((pixel & srcfmt->Amask) >> srcfmt->Ashift) << srcfmt->Aloss;
+					};
+					pixel &= ~srcfmt->Amask;
+				} while (0); do {
+					pixel = *((Uint32*)(dst));
+					{
+						dR = ((pixel & dstfmt->Rmask) >> dstfmt->Rshift) << dstfmt->Rloss;
+						dG = ((pixel & dstfmt->Gmask) >> dstfmt->Gshift) << dstfmt->Gloss;
+						dB = ((pixel & dstfmt->Bmask) >> dstfmt->Bshift) << dstfmt->Bloss;
+						dA = ((pixel & dstfmt->Amask) >> dstfmt->Ashift) << dstfmt->Aloss;
+					};
+					pixel &= ~dstfmt->Amask;
+				} while (0); sAA = GFX_ALPHA_ADJUST_ARRAY[sA & 255]; do {
+					dR = (((sR - dR) * (sAA)) / 255) + dR;
+					dG = (((sG - dG) * (sAA)) / 255) + dG;
+					dB = (((sB - dB) * (sAA)) / 255) + dB;
+				} while (0); dA |= sAA;
+				{
+					Uint32 pixel;
+					{
+						pixel = ((dR >> dstfmt->Rloss) << dstfmt->Rshift) | ((dG >> dstfmt->Gloss) << dstfmt->Gshift) | ((dB >> dstfmt->Bloss) << dstfmt->Bshift) | ((dA << dstfmt->Aloss) << dstfmt->Ashift);
+					}; *((Uint32*)(dst)) = pixel;
+				}; src += srcbpp; dst += dstbpp;
+			};
+			case 2: {
+				Uint32 pixel; unsigned sR; unsigned sG; unsigned sB; unsigned sA; unsigned dR; unsigned dG; unsigned dB; unsigned dA; unsigned sAA; do {
+					pixel = *((Uint32*)(src));
+					{
+						sR = ((pixel & srcfmt->Rmask) >> srcfmt->Rshift) << srcfmt->Rloss;
+						sG = ((pixel & srcfmt->Gmask) >> srcfmt->Gshift) << srcfmt->Gloss;
+						sB = ((pixel & srcfmt->Bmask) >> srcfmt->Bshift) << srcfmt->Bloss;
+						sA = ((pixel & srcfmt->Amask) >> srcfmt->Ashift) << srcfmt->Aloss;
+					};
+					pixel &= ~srcfmt->Amask;
+				} while (0); do {
+					pixel = *((Uint32*)(dst));
+					{
+						dR = ((pixel & dstfmt->Rmask) >> dstfmt->Rshift) << dstfmt->Rloss;
+						dG = ((pixel & dstfmt->Gmask) >> dstfmt->Gshift) << dstfmt->Gloss;
+						dB = ((pixel & dstfmt->Bmask) >> dstfmt->Bshift) << dstfmt->Bloss;
+						dA = ((pixel & dstfmt->Amask) >> dstfmt->Ashift) << dstfmt->Aloss;
+					};
+					pixel &= ~dstfmt->Amask;
+				} while (0); sAA = GFX_ALPHA_ADJUST_ARRAY[sA & 255]; do {
+					dR = (((sR - dR) * (sAA)) / 255) + dR;
+					dG = (((sG - dG) * (sAA)) / 255) + dG;
+					dB = (((sB - dB) * (sAA)) / 255) + dB;
+				} while (0); dA |= sAA;
+				{
+					Uint32 pixel;
+					{
+						pixel = ((dR >> dstfmt->Rloss) << dstfmt->Rshift) | ((dG >> dstfmt->Gloss) << dstfmt->Gshift) | ((dB >> dstfmt->Bloss) << dstfmt->Bshift) | ((dA << dstfmt->Aloss) << dstfmt->Ashift);
+					}; *((Uint32*)(dst)) = pixel;
+				}; src += srcbpp; dst += dstbpp;
+			};
+			case 1: {
+				Uint32 pixel; unsigned sR; unsigned sG; unsigned sB; unsigned sA; unsigned dR; unsigned dG; unsigned dB; unsigned dA; unsigned sAA; do {
+					pixel = *((Uint32*)(src));
+					{
+						sR = ((pixel & srcfmt->Rmask) >> srcfmt->Rshift) << srcfmt->Rloss;
+						sG = ((pixel & srcfmt->Gmask) >> srcfmt->Gshift) << srcfmt->Gloss;
+						sB = ((pixel & srcfmt->Bmask) >> srcfmt->Bshift) << srcfmt->Bloss;
+						sA = ((pixel & srcfmt->Amask) >> srcfmt->Ashift) << srcfmt->Aloss;
+					};
+					pixel &= ~srcfmt->Amask;
+				} while (0); do {
+					pixel = *((Uint32*)(dst));
+					{
+						dR = ((pixel & dstfmt->Rmask) >> dstfmt->Rshift) << dstfmt->Rloss;
+						dG = ((pixel & dstfmt->Gmask) >> dstfmt->Gshift) << dstfmt->Gloss;
+						dB = ((pixel & dstfmt->Bmask) >> dstfmt->Bshift) << dstfmt->Bloss;
+						dA = ((pixel & dstfmt->Amask) >> dstfmt->Ashift) << dstfmt->Aloss;
+					};
+					pixel &= ~dstfmt->Amask;
+				} while (0); sAA = GFX_ALPHA_ADJUST_ARRAY[sA & 255]; do {
+					dR = (((sR - dR) * (sAA)) / 255) + dR;
+					dG = (((sG - dG) * (sAA)) / 255) + dG;
+					dB = (((sB - dB) * (sAA)) / 255) + dB;
+				} while (0); dA |= sAA;
+				{
+					Uint32 pixel;
+					{
+						pixel = ((dR >> dstfmt->Rloss) << dstfmt->Rshift) | ((dG >> dstfmt->Gloss) << dstfmt->Gshift) | ((dB >> dstfmt->Bloss) << dstfmt->Bshift) | ((dA << dstfmt->Aloss) << dstfmt->Ashift);
+					}; *((Uint32*)(dst)) = pixel;
+				}; src += srcbpp; dst += dstbpp;
+			};
+				} while (--n > 0);
+			}
+		};
 		src += srcskip;
 		dst += dstskip;
 	}

@@ -13,15 +13,19 @@
 
 void SimpleEditorProgram::Init(HWND hWnd)
 {
-	
+	InitializeOnce();
+	WindowHandle = hWnd;
+	SetupResources();
+	SimpleRenderSDL::Init(800, 600, hWnd);
+	Invalidate();
 }
 
 void SimpleEditorProgram::Close(void)
 {
-
+	SimpleRenderSDL::Close();
 }
 // Initialize
-SimpleEditorProgram::SimpleEditorProgram()
+void SimpleEditorProgram::InitializeOnce(void)
 {
 	// Initialize shared resources
 	sharedTools = SharedTools();
@@ -237,8 +241,13 @@ bool SimpleEditorProgram::SetupResources()
 bool SimpleEditorProgram::OnWindowResize(unsigned int width, unsigned int height, bool finished_resize)
 {
 	char buf[512];
-	sprintf_s(buf, 512, "SimpleEditorProgram::OnWindowResize() w:%i h:%i", width, height);
+	sprintf_s(buf, 512, "SimpleEditorProgram::OnWindowResize() w:%i h:%i finished?%i", width, height, finished_resize);
 	OutputDebugStringA(buf);
+
+	TRACE("OnWindowResize(width:%i height:%i finished:%i", width, height, finished_resize);
+	if (!finished_resize) return false;
+
+
 	this->ResolutionX = width;
 	this->ResolutionY = height;
 
@@ -247,7 +256,12 @@ bool SimpleEditorProgram::OnWindowResize(unsigned int width, unsigned int height
 	rc.size.x = width;
 	rc.size.y = height;
 
-	Screen = new SimpleGeometry(rc);
+	Screen = SimpleGeometry(rc);
+
+	SimpleRenderSDL::Init(width, height, WindowHandle);
+
+	Invalidate();
+
 	return true;
 }
 
@@ -757,17 +771,25 @@ D2D1_POINT_2L SimpleEditorProgram::snapToGrid(int x, int y)
 
 	return p;
 }
+
+extern const char* ConvertToNarrow(const TCHAR* orig);
 std::string StringFactory(PWSTR str)
 {
-	return "";
+	auto narrow = ConvertToNarrow(str);
+	std::string res(narrow);
+
+	delete[] narrow;
+	return res;
 }
+
 std::string StringFactory(int i)
 {
-	return "";
+	return std::to_string(i);
 }
+
 std::string StringFactory(double d)
 {
-	return "";
+	return std::to_string(d);
 }
 // Load the game world
 void SimpleEditorProgram::LoadDialog()
@@ -989,12 +1011,13 @@ void SimpleEditorProgram::UpdateWindowTitle()
 // Render the game world
 void SimpleEditorProgram::DrawScene()
 {
+	Clear(0, 255, 255, 255);
 	// Draw the background
-	Blt(background.hBitmap, 0, 0);
+	//Blt(background.hBitmap, 0, 0);
 
 	// Set scroll amount
 	D2D1_POINT_2L scroll = snapToGrid(scrollX, scrollY);
-	Screen->SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
+	Screen.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
 
 	// Draw the landscape objects
 	for (auto it = worldObjects.begin(); it != worldObjects.end(); it++)
@@ -1034,11 +1057,11 @@ void SimpleEditorProgram::DrawScene()
 
 	// Draw the player
 	//player.Draw(hdcWindow, static_cast<int>(playerStartX), static_cast<int>(playerStartY));
-	Blt(player.hBitmap, static_cast<int>(playerStartX), static_cast<int>(playerStartY));
-
+	Blt(player.hBitmap, 10, 120);// static_cast<int>(playerStartX) + 100, static_cast<int>(playerStartY) + 100);
+	return;
 	// Draw the grid if needed
 	SetBrush(Colour::SlateGray);
-	Screen->SetTransform(glm::mat4(1.0f));
+	Screen.SetTransform(glm::mat4(1.0f));
 
 	if (useGrid)
 	{
@@ -1052,7 +1075,7 @@ void SimpleEditorProgram::DrawScene()
 	// Draw the currently created geometry if applicable
 	if (createBox.left != -1)
 	{
-		Screen->SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
+		Screen.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
 		SetBrush(surfaces[createPlatform.def.surface].tile);
 		//createPlatform.geom.Fill();
 		FillGeom(createPlatform.geom);
@@ -1067,7 +1090,7 @@ void SimpleEditorProgram::DrawScene()
 	// Draw bounding box of currently selected item
 	SetBrush(Colour::White);
 
-	Screen->SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
+	Screen.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
 
 	// (geometry)
 	if (selectedGeom)
@@ -1086,7 +1109,7 @@ void SimpleEditorProgram::DrawScene()
 	}
 
 	// Instructions
-	Screen->SetTransform(glm::mat4(1.0f));
+	Screen.SetTransform(glm::mat4(1.0f));
 
 	SetBrush(Colour::White);
 	SetTextFormat(MakeTextFormat(L"Verdana", 14.0f));
@@ -1145,7 +1168,7 @@ void SimpleEditorProgram::SetWindowTitle(const char* title)
 
 void SimpleEditorProgram::SetWindowName(const TCHAR* name)
 {
-	//this->WindowName = name;
+	this->WindowName = (TCHAR*)name;
 }
 // Application entry point
 void Simple2DStart()

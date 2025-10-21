@@ -94,7 +94,7 @@ class SimpleEditorProgram : public SimpleRenderSDL
 	int ResolutionX;
 	int ResolutionY;
 	//Limit
-	SimpleGeometry* Screen;
+	SimpleGeometry Screen;
 
 public:
 
@@ -232,12 +232,12 @@ public:
 
 	// Windows helper functions
 	WindowsHelper windows;
-	PWSTR WindowName;
+	TCHAR* WindowName;
 	HWND WindowHandle;
 
 	HWND GetWindow(void);
 	void SetWindowTitle(const char* title);
 	void SetWindowName(const TCHAR* name);
 public:
-	SimpleEditorProgram();
+	void InitializeOnce(void);
 };
