@@ -22,45 +22,96 @@ void SimpleRenderSDL::ZeroVars(void)
 	hBitmap = NULL;
 	screen = NULL;
 	svWidth = svHeight = -1;
+	safeClientRect.left = safeClientRect.right = safeClientRect.top = safeClientRect.bottom = 0;
 }
 
-bool SimpleRenderSDL::Init(int w, int h, HWND vWind)
+bool  SimpleRenderSDL::ResizeScreen(int w, int h, HWND vWind)
 {
-	Close();
-	TRACE("SimpleRenderSDL::Init(%i,%i)", w, h);
+	if (w == svWidth && h == svHeight)
+	{
+		return true;
+	}
+
+	FreeScreen();
+
+	if (w <= 0 || h <= 0)
+	{
+		return true;
+	}
 
 	void* bits = NULL;
 
 	BITMAPINFO bminfo;
+	ZeroMemory(&bminfo, sizeof(BITMAPINFO));
 
-	memset(&bminfo, 0, sizeof(BITMAPINFO));
+	const int BitsPerPixel = 24;
+	const int BytesPerPixel = BitsPerPixel / 8;
+	const int pitch = w * BytesPerPixel;// Pitch in bytes per pixel
+	const int padding = (4 - (pitch % 4)) % 4;
+	const int adj_pitch = pitch + padding;
 
 	bminfo.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
 	bminfo.bmiHeader.biWidth = w;
 	bminfo.bmiHeader.biHeight = -h;	/* -ve for topdown bitmap */
 	bminfo.bmiHeader.biPlanes = 1;
-	bminfo.bmiHeader.biSizeImage = h * (w * 4);
+	bminfo.bmiHeader.biSizeImage = h * adj_pitch;
 	bminfo.bmiHeader.biXPelsPerMeter = 0;
 	bminfo.bmiHeader.biYPelsPerMeter = 0;
 	bminfo.bmiHeader.biClrUsed = 0;
 	bminfo.bmiHeader.biClrImportant = 0;
-	bminfo.bmiHeader.biBitCount = 32;
+	bminfo.bmiHeader.biBitCount = BitsPerPixel;
 	bminfo.bmiHeader.biCompression = BI_RGB;
 	HDC hdc = GetDC(vWind);
 	hBitmap = CreateDIBSection(hdc, &bminfo, DIB_RGB_COLORS, (void**)&bits, NULL, 0);
 	ReleaseDC(vWind, hdc);
 	if (NULL == hBitmap)return false;
 
-	screen = SDL_CreateRGBSurfaceFrom(bits, w, h, 32, w * 4, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
-	if (NULL == screen)return false;
-
-	TRACE("SimpleRenderSDL::Init() SUCCESS!!!");
+	screen = SDL_CreateRGBSurfaceFrom(bits, w, h, BitsPerPixel, adj_pitch, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
+	if (NULL == screen)
+	{
+		FreeScreen();
+		return false;
+	}
+	screen->flags |= SDL_PREALLOC;
 
 	svWidth = w;
 	svHeight = h;
+
+	TRACE("SimpleRenderSDL::ResizeScreen() SUCCESS!!! W:%i H:%i", w, h);
+
 	return true;
 }
 
+void  SimpleRenderSDL::FreeScreen(void)
+{
+	if (hBitmap) {
+		DeleteObject(hBitmap);
+		hBitmap = NULL;
+	}
+
+	if (screen) {
+		SDL_FreeSurface(screen);
+		screen = NULL;
+	}
+}
+
+bool SimpleRenderSDL::IsRendererInit(void)
+{
+	if (screen == NULL) return false;
+	return true;
+}
+//The client area may be obscured by a toolbar or it just needs to be in a certain position/size. Use this function to acheive that.
+void  SimpleRenderSDL::SetSafeClientRect(RECT& rc, HWND hwnd)
+{
+	if (FALSE == EqualRect(&rc, &safeClientRect))
+	{
+		const int w = rc.right - rc.left;
+		const int h = rc.bottom - rc.top;
+		ResizeScreen(w, h, hwnd);
+		safeClientRect = rc;
+		TRACE("SimpleRenderSDL::SetSafeClientRect() NEW Left:%i Top:%i Right:%i Bottom:%i (W:%i H:%i)", rc.left, rc.top, rc.right, rc.bottom, w, h);
+	}
+}
 void SimpleRenderSDL::Close(void) {
 
 	TRACE("SimpleRenderSDL::Close()");
@@ -68,14 +119,7 @@ void SimpleRenderSDL::Close(void) {
 	//This call frees any font surfaces we may have created
 	gfxPrimitivesSetFont(NULL, 0, 0);
 
-	if (hBitmap) {
-		DeleteObject(hBitmap);
-		hBitmap = NULL;
-	}
-	if (screen) {
-		SDL_FreeSurface(screen);
-		screen = NULL;
-	}
+	FreeScreen();
 	ZeroVars();
 }
 
@@ -86,16 +130,23 @@ int SimpleRenderSDL::BlitSDL(SDL_Surface* surf, SDL_Rect* src, SDL_Rect* dst)
 
 void SimpleRenderSDL::Copy(HDC hdcDest)
 {
+	if (!IsRendererInit())
+	{ 
+		TRACE("SimpleRenderSDL::Copy() - Renderer is not ready!!");
+		return;
+	}
+
 	HDC myHDC = CreateCompatibleDC(hdcDest);
 	if (NULL == myHDC) { TRACE("SimpleRenderSDL::Copy()-BitBlt-CreateCompatibleDC() failed"); return; }
 
 	HGDIOBJ oldobj = SelectObject(myHDC, hBitmap);
 	if (NULL == oldobj) { TRACE("SimpleRenderSDL::Copy()-BitBlt-SelectObject() failed"); }
+	int bitsPerPixel = GetDeviceCaps(hdcDest, BITSPIXEL);
 
 	int dw = svWidth;//GetDeviceCaps(hdcDest,HORZRES);
 	int dh = svHeight;//GetDeviceCaps(hdcDest,VERTRES);
-
-	BOOL res = BitBlt(hdcDest, 0, 0, dw, dh, myHDC, 0, 0, SRCCOPY);
+	
+	BOOL res = BitBlt(hdcDest, safeClientRect.left, safeClientRect.top, dw, dh, myHDC, 0, 0, SRCCOPY);
 	if (!res) {
 		TRACE("SimpleRenderSDL::Copy()-BitBlt failed with error:%lu", GetLastError());
 	}
@@ -159,7 +210,7 @@ void SimpleRenderSDL::DrawRectangle(int left, int top, int right, int bottom)
 #define GetAValue(rgb)      (LOBYTE((rgb)>>24))
 void SimpleRenderSDL::FillRoundedRectangleWH(int left, int top, int width, int height, int rx, int ry)
 {
-	const COLORREF cref = GetColourRGB(currentBrush.c);
+	const COLORREF cref = GetColourRGB(currentBrush.GetColor());
 	SDL_Color col;
 	col.r = GetRValue(cref);
 	col.g = GetGValue(cref);
@@ -170,7 +221,7 @@ void SimpleRenderSDL::FillRoundedRectangleWH(int left, int top, int width, int h
 
 void SimpleRenderSDL::LineWH(int left, int top, int right, int bottom, float thickness)
 {
-	const COLORREF cref = GetColourRGB(currentBrush.c);
+	const COLORREF cref = GetColourRGB(currentBrush.GetColor());
 	SDL_Color col;
 	col.r = GetRValue(cref);
 	col.g = GetGValue(cref);
@@ -181,7 +232,7 @@ void SimpleRenderSDL::LineWH(int left, int top, int right, int bottom, float thi
 
 void SimpleRenderSDL::DrawRectangleWH(int left, int top, int width, int height)
 {
-	const COLORREF cref = GetColourRGB(currentBrush.c);
+	const COLORREF cref = GetColourRGB(currentBrush.GetColor());
 	SDL_Color col;
 	col.r = GetRValue(cref);
 	col.g = GetGValue(cref);
@@ -215,9 +266,18 @@ void SimpleRenderSDL::FillGeom(SimpleGeometry geo)
 {
 	//fill using current brushd
 	SDL_Rect rc;
-	auto col = GetColourRGB(currentBrush.c);
 
-	SDL_FillRect(screen, &rc, col);
+	geo.GetBounds();
+	if (currentBrush.GetType() == BrushType::Color)
+	{
+		auto col = GetColourRGB(currentBrush.GetColor());
+		SDL_FillRect(screen, &rc, col);
+	}
+	else if(currentBrush.GetType() == BrushType::Image)
+	{
+		auto img = currentBrush.GetImage();
+	}
+
 }
 //Delete the returned/converted string when you are finished with it
 const char* ConvertToNarrow(const TCHAR* orig)
@@ -276,16 +336,14 @@ ImageSDL SimpleRenderSDL::MakeImage(const TCHAR* image)
 
 ImageBrushSDL SimpleRenderSDL::MakeBrush(ImageSDL pImage, D2D1_EXTEND_MODE hmode, D2D1_EXTEND_MODE vmode)
 {
-	ImageBrushSDL b;
-	b.hBrush = pImage;
+	ImageBrushSDL b(pImage);
 
 	return b;
 }
 
 ImageBrushSDL SimpleRenderSDL::MakeBrush(Colour c)
 {
-	ImageBrushSDL b;
-	b.c = c;
+	ImageBrushSDL b(c);
 
 	return b;
 }

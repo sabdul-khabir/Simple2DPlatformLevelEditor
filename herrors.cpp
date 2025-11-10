@@ -7,6 +7,7 @@
 #include "herrors.h"
 #include <stdio.h>
 #include <stdarg.h>
+#include <Windows.h>
 
 #define DEBUG_FILE_NAME  "spedit_debug.txt"
 #define DEBUG_FILE_ERROR "Unable to create a debug file for Spinner Editor"
@@ -34,6 +35,8 @@ bool TRACE(const char *szError,...)
 
     //write error to file
     fprintf(g_hDebug,"%s\n",szBuff);
+    strcat_s(szBuff, "\n");
+    OutputDebugStringA(szBuff);
 
     va_end(vl);
     fflush(g_hDebug);

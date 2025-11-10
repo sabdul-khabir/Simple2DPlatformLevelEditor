@@ -14,6 +14,7 @@
 const int SurfaceTypes = 5;
 
 typedef enum {
+	None = -1,
 	Normal = 0,
 	Frictionless = 1,
 	Sticky = 2,
@@ -72,7 +73,27 @@ typedef struct {
 	double moveCropLowerX, moveCropLowerY;
 	double moveCropUpperX, moveCropUpperY;
 	SimpleAnimation::CycleType moveCycleTypeX, moveCycleTypeY;
-
+	void Reset(void)
+	{
+		width = height = 0;
+		shape = GeometryType::GT_Rectangle;
+		scaleX = scaleY = 1.0f;
+		scalePoint = GeometryTransformPoint::PointTopLeft;
+		skewAngleX = skewAngleY = 0.0f;
+		skewPoint = GeometryTransformPoint::PointTopLeft;
+		rotAngle = 0.0f;
+		rotPoint = GeometryTransformPoint::PointTopLeft;
+		topLeftX = topLeftY = 0;
+		surface = SurfaceType::None;
+		moving = false;
+		moveFuncX = moveFuncY = MovementType::MT_Unknown;
+		moveIntervalX = moveIntervalY = 0;
+		moveBaseX = moveBaseY = 0.0;
+		moveAmplitudeX = moveAmplitudeY = 0.0;
+		moveCropLowerX = moveCropLowerY = 0.0;
+		moveCropUpperX = moveCropUpperY = 0.0;
+		moveCycleTypeX = moveCycleTypeY = SimpleAnimation::CycleType::Clamp;
+	}
 private:
 
 

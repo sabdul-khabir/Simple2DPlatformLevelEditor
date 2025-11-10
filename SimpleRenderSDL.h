@@ -13,6 +13,7 @@ class ImageSDL
 {
 public:
 	ImageSDL() :hBitmap(NULL), name(NULL), hBrush(NULL) {}
+	ImageSDL(const ImageSDL& i) :hBitmap(i.hBitmap), name(i.name), hBrush(i.hBrush), width(i.width), height(i.height) {}
 
 	SDL_Surface* hBitmap;
 	HBRUSH hBrush;
@@ -21,13 +22,35 @@ public:
 	const TCHAR* name;
 };
 
+enum BrushType
+{
+	None,
+	Image,
+	Color
+};
+
 class ImageBrushSDL
 {
-public:
+	BrushType type;
 	ImageSDL hBrush;
 	Colour c;
-	ImageBrushSDL()  {}
+public:
 
+	ImageBrushSDL(): type(BrushType::None)  {}
+	ImageBrushSDL(ImageSDL b): hBrush(b), type(BrushType::Image) {}
+	ImageBrushSDL(Colour col): c(col), type(BrushType::Color) {}
+
+	void SetImage(ImageSDL b) { hBrush = b; type = BrushType::Image; }
+	void SetColor(Colour col) { c = col; type = BrushType::Color; }
+
+	BrushType GetType(void) { return type; }
+	ImageSDL GetImage(void) { return hBrush; }
+	Colour GetColor(void) { return c; }
+
+	void Reset(void)
+	{
+		type = BrushType::None;
+	}
 };
 
 class TextAssetSDL
@@ -46,7 +69,7 @@ private:
 	HBITMAP hBitmap;//created with CreateBitmap()
 	SDL_Surface* screen;//holds the actual memory
 	int svWidth, svHeight;
-
+	RECT safeClientRect;//where to blt the bitmap on the client rect
 	//Brushes
 	//SDL_Color brushColor;
 	//SDL_Surface* brushImage;
@@ -56,13 +79,16 @@ private:
 
 	void ZeroVars(void);
 
+	void FreeScreen(void);
 public:
 
 	SimpleRenderSDL();
 	~SimpleRenderSDL();
 
-	bool Init(int w, int h, HWND vWind = NULL);
 	void Close(void);
+	void SetSafeClientRect(RECT& rc, HWND vWind);
+	bool ResizeScreen(int w, int h, HWND vWnd);
+	bool IsRendererInit(void);
 
 	int GetWidth(void) const
 	{

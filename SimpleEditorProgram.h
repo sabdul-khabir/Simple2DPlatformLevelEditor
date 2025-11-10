@@ -66,6 +66,19 @@ struct SurfaceConstraints {
 
 	// Allow the surface type of another geometry to be changed to this type
 	bool allowChangeTo;
+	void Reset(void)
+	{
+		memset(name, 0, sizeof(TCHAR) * 100);
+		stepX = stepY = 0;
+		maxX = maxY = 0;
+		scaleX = scaleY = 1.0f;
+		allowRotate = false;
+		allowScale = false;
+		allowSkew = false;
+		allowChangeFrom = false;
+		allowChangeTo = false;
+
+	}
 };
 
 // Properties of each platform type
@@ -95,7 +108,7 @@ class SimpleEditorProgram : public SimpleRenderSDL
 	int ResolutionY;
 	//Limit
 	SimpleGeometry Screen;
-
+	void CalculateSafeDrawArea(void);
 public:
 
 	void Init(HWND);

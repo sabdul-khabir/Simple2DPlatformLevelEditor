@@ -319,7 +319,6 @@ void _SDL_gfxBlitBlitterRGBA(SDL_gfxBlitInfo* info) {
 	while (height--) {
 		{
 			int n = (width + 3) / 4;
-			TRACE("Height:%i n:%i wiidth:%i widthAND3:%i dstskip:%i srcskip:%i src:%p dst:%p", height, n, width, width & 3, dstskip, srcskip,dst,src);
 			switch (width & 3) {
 			case 0:
 				do {

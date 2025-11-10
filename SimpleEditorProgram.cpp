@@ -16,7 +16,9 @@ void SimpleEditorProgram::Init(HWND hWnd)
 	InitializeOnce();
 	WindowHandle = hWnd;
 	SetupResources();
-	SimpleRenderSDL::Init(800, 600, hWnd);
+
+	CalculateSafeDrawArea();//renderer init
+
 	Invalidate();
 }
 
@@ -49,6 +51,7 @@ void SimpleEditorProgram::InitializeOnce(void)
 	// Set editing constraints
 	for (int i = 0; i < SurfaceTypes; i++)
 	{
+		constraints[i].Reset();
 		constraints[i].allowRotate = true;
 		constraints[i].allowScale = true;
 		constraints[i].allowSkew = true;
@@ -56,6 +59,7 @@ void SimpleEditorProgram::InitializeOnce(void)
 		constraints[i].maxY = 80;
 		constraints[i].stepX = 80;
 		constraints[i].stepY = 80;
+		constraints[i].scaleX = 0.25f;
 		constraints[i].scaleY = 0.25f;
 		constraints[i].allowChangeFrom = constraints[i].allowChangeTo = true;
 	}
@@ -258,7 +262,8 @@ bool SimpleEditorProgram::OnWindowResize(unsigned int width, unsigned int height
 
 	Screen = SimpleGeometry(rc);
 
-	SimpleRenderSDL::Init(width, height, WindowHandle);
+	CalculateSafeDrawArea();
+	SimpleRenderSDL::ResizeScreen(width, height, WindowHandle);
 
 	Invalidate();
 
@@ -317,6 +322,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		// Don't undo selection if we are still in the bounding box of the selected object
 		if (selectedGeom)
 		{
+			TRACE("GEO ALREADY SELECTED");
 			D2D1_RECT_F b = { 0,0,0,0 };// = selectedGeom->geom.GetBounds(); todo
 			if (b.left <= x && b.right >= x && b.top <= y && b.bottom >= y)
 				return true;
@@ -334,7 +340,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 			// Change edit mode to move
 			selMode = SM_Move;
 			windows.SetToolbarItem(hwndEditMode, selMode);
-
+			TRACE("PLAYER SELECTED");
 			return true;
 		}
 
@@ -349,6 +355,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 			{
 				if ((*it).geom.ContainsPoint(x, y))
 				{
+					TRACE("WORLD OBJECT SELECTED");
 					SelectGeometry(it);
 				}
 			}
@@ -394,7 +401,10 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		cp.shape = GT_Rectangle;
 
 		createPlatform.geom = sharedTools.CreateGeometry(createPlatform.def);
+		createPlatform.geom.GetBounds();//test
 
+		Invalidate();
+		TRACE("CREATE GEO");
 		return true;
 	}
 
@@ -413,6 +423,8 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		// Make selection
 		SelectGeometry(worldObjects.end() - 1);
 
+		Invalidate();
+		TRACE("STOP CREATE GO");
 		return true;
 	}
 
@@ -423,7 +435,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		dragPrevY = y;
 
 		panning = true;
-
+		TRACE("START PAN");
 		return true;
 	}
 
@@ -437,7 +449,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		scrollY = p.y;
 
 		panning = false;
-
+		TRACE("END PAN");
 		return true;
 	}
 
@@ -596,6 +608,11 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 		dragPrevY = y;
 	}
 
+	if (processed)
+	{
+		Invalidate();
+	}
+
 	return processed;
 }
 
@@ -646,6 +663,7 @@ bool SimpleEditorProgram::OnKeyDown(int key, int rc, bool prev)
 	{
 		useGrid = !useGrid;
 		windows.SetToolbarItem(hwndEditOptions, EO_Grid, useGrid);
+		Invalidate();
 		return true;
 	}
 
@@ -746,6 +764,8 @@ bool SimpleEditorProgram::OnWindowsMessage(HWND hwnd, UINT message, WPARAM wPara
 				scrollX = p.x;
 				scrollY = p.y;
 			}
+
+			Invalidate();
 		}
 
 		// Give focus back to the parent window or we don't get WM_KEYDOWN events
@@ -1008,17 +1028,43 @@ void SimpleEditorProgram::UpdateWindowTitle()
 	SetWindowTitle(title.c_str());
 }
 
+void SimpleEditorProgram::CalculateSafeDrawArea(void)
+{
+	RECT clientRect;
+	GetClientRect(GetWindow(), &clientRect);
+
+	// Assuming hToolbar is the handle to your toolbar control
+	RECT toolbarRect;
+	GetWindowRect(hwndActionsToolbar, &toolbarRect);
+	ScreenToClient(GetWindow(), (LPPOINT)&toolbarRect.left);
+	ScreenToClient(GetWindow(), (LPPOINT)&toolbarRect.right);
+
+	// Calculate the drawing region below the toolbar
+	RECT bitmapDrawingRect;
+	bitmapDrawingRect.left = clientRect.left;
+	bitmapDrawingRect.top = toolbarRect.bottom; // Start drawing below the toolbar
+	bitmapDrawingRect.right = clientRect.right;
+	bitmapDrawingRect.bottom = clientRect.bottom;
+	SetSafeClientRect(bitmapDrawingRect, GetWindow());
+}
 // Render the game world
 void SimpleEditorProgram::DrawScene()
 {
-	Clear(0, 255, 255, 255);
+	if (!IsRendererInit()) 
+	{ 
+		TRACE("Renderer is NOT Initialized!!");
+		return; 
+	}
+
+	Clear(0, 0, 0, 255);
+
 	// Draw the background
-	//Blt(background.hBitmap, 0, 0);
+	Blt(background.hBitmap, 0, 0);
 
 	// Set scroll amount
 	D2D1_POINT_2L scroll = snapToGrid(scrollX, scrollY);
 	Screen.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
-
+#if 0
 	// Draw the landscape objects
 	for (auto it = worldObjects.begin(); it != worldObjects.end(); it++)
 	{
@@ -1054,11 +1100,11 @@ void SimpleEditorProgram::DrawScene()
 			}
 		}
 	}
-
+#endif
 	// Draw the player
 	//player.Draw(hdcWindow, static_cast<int>(playerStartX), static_cast<int>(playerStartY));
-	Blt(player.hBitmap, 10, 120);// static_cast<int>(playerStartX) + 100, static_cast<int>(playerStartY) + 100);
-	return;
+	Blt(player.hBitmap, static_cast<int>(playerStartX), static_cast<int>(playerStartY));// static_cast<int>(playerStartX) + 100, static_cast<int>(playerStartY) + 100);
+
 	// Draw the grid if needed
 	SetBrush(Colour::SlateGray);
 	Screen.SetTransform(glm::mat4(1.0f));
@@ -1085,8 +1131,13 @@ void SimpleEditorProgram::DrawScene()
 		DrawRectangleWH(createPlatform.def.topLeftX, createPlatform.def.topLeftY,
 			static_cast<int>(createPlatform.def.width * createPlatform.def.scaleX),
 			static_cast<int>(createPlatform.def.height * createPlatform.def.scaleY));
+		TRACE("DRAWING CREATE GEO");
 	}
-
+	else
+	{
+		TRACE("NO DRAW CREATE GEO");
+	}
+	return;
 	// Draw bounding box of currently selected item
 	SetBrush(Colour::White);
 
