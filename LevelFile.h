@@ -154,7 +154,7 @@ class LevelFile
 
    static void SaveGeometryDefinition(const GeometryDefinition& d, LevelFileIO& sr)
    {
-      sr.SetInt("surface", d.surface);
+      sr.SetInt("surface", (int)d.surface);
 
       sr.SetInt("topLeftX", d.topLeftX); sr.SetInt("topLeftY", d.topLeftY);
       sr.SetInt("width", d.width); sr.SetInt("height", d.height);

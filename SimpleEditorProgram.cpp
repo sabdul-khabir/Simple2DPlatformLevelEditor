@@ -33,11 +33,11 @@ void SimpleEditorProgram::InitializeOnce(void)
 	sharedTools = SharedTools();
 
 	// Load graphics
-	surfaces[Normal].tile = MakeBrush(MakeImage(L"tile.bmp"), D2D1_EXTEND_MODE_WRAP);
-	surfaces[Frictionless].tile = MakeBrush(MakeImage(L"ice-tile.bmp"), D2D1_EXTEND_MODE_WRAP);
-	surfaces[Sticky].tile = MakeBrush(MakeImage(L"glue-tile.bmp"), D2D1_EXTEND_MODE_WRAP);
-	surfaces[Ladder].tile = MakeBrush(MakeImage(L"ladder.bmp"), D2D1_EXTEND_MODE_CLAMP, D2D1_EXTEND_MODE_WRAP);
-	surfaces[JumpThrough].tile = MakeBrush(MakeImage(L"thru-tile.bmp"), D2D1_EXTEND_MODE_WRAP);
+	surfaces[(int)SurfaceType::Normal].tile = MakeBrush(MakeImage(L"tile.bmp"), D2D1_EXTEND_MODE_WRAP);
+	surfaces[(int)SurfaceType::Frictionless].tile = MakeBrush(MakeImage(L"ice-tile.bmp"), D2D1_EXTEND_MODE_WRAP);
+	surfaces[(int)SurfaceType::Sticky].tile = MakeBrush(MakeImage(L"glue-tile.bmp"), D2D1_EXTEND_MODE_WRAP);
+	surfaces[(int)SurfaceType::Ladder].tile = MakeBrush(MakeImage(L"ladder.bmp"), D2D1_EXTEND_MODE_CLAMP, D2D1_EXTEND_MODE_WRAP);
+	surfaces[(int)SurfaceType::JumpThrough].tile = MakeBrush(MakeImage(L"thru-tile.bmp"), D2D1_EXTEND_MODE_WRAP);
 
 	player = MakeImage(L"stickman.bmp");
 
@@ -65,23 +65,23 @@ void SimpleEditorProgram::InitializeOnce(void)
 	}
 
 	// Set surface names
-	wcscpy_s(constraints[Normal].name, L"Normal");
-	wcscpy_s(constraints[Frictionless].name, L"Frictionless");
-	wcscpy_s(constraints[Sticky].name, L"Sticky");
-	wcscpy_s(constraints[Ladder].name, L"Ladder");
-	wcscpy_s(constraints[JumpThrough].name, L"Pass-through");
+	wcscpy_s(constraints[(int)SurfaceType::Normal].name, L"Normal");
+	wcscpy_s(constraints[(int)SurfaceType::Frictionless].name, L"Frictionless");
+	wcscpy_s(constraints[(int)SurfaceType::Sticky].name, L"Sticky");
+	wcscpy_s(constraints[(int)SurfaceType::Ladder].name, L"Ladder");
+	wcscpy_s(constraints[(int)SurfaceType::JumpThrough].name, L"Pass-through");
 
 	// Set special constraints
-	constraints[Ladder].allowRotate = false;
-	constraints[Ladder].allowScale = false;
-	constraints[Ladder].allowSkew = false;
-	constraints[Ladder].maxX = 20;
-	constraints[Ladder].maxY = 100000;
-	constraints[Ladder].stepX = 20;
-	constraints[Ladder].stepY = 20;
-	constraints[Ladder].scaleX = 1.f;
-	constraints[Ladder].scaleY = 1.f;
-	constraints[Ladder].allowChangeFrom = constraints[Ladder].allowChangeTo = false;
+	constraints[(int)SurfaceType::Ladder].allowRotate = false;
+	constraints[(int)SurfaceType::Ladder].allowScale = false;
+	constraints[(int)SurfaceType::Ladder].allowSkew = false;
+	constraints[(int)SurfaceType::Ladder].maxX = 20;
+	constraints[(int)SurfaceType::Ladder].maxY = 100000;
+	constraints[(int)SurfaceType::Ladder].stepX = 20;
+	constraints[(int)SurfaceType::Ladder].stepY = 20;
+	constraints[(int)SurfaceType::Ladder].scaleX = 1.f;
+	constraints[(int)SurfaceType::Ladder].scaleY = 1.f;
+	constraints[(int)SurfaceType::Ladder].allowChangeFrom = constraints[(int)SurfaceType::Ladder].allowChangeTo = false;
 
 	// Set default player position and width/height
 	playerStartX = 0;
@@ -122,7 +122,7 @@ void SimpleEditorProgram::InitializeOnce(void)
 	edgeScrollY = 20;
 
 	// Create normal geometry next
-	createGeomType = Normal;
+	createGeomType = SurfaceType::Normal;
 
 	// Not currently creating geometry
 	createBox.left = -1;
@@ -365,7 +365,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		if (selectedGeom)
 		{
 			createGeomType = (*selectedGeomIt).def.surface;
-			windows.SetDropdownItem(hwndSelectGeom, createGeomType);
+			windows.SetDropdownItem(hwndSelectGeom, (int)createGeomType);
 		}
 
 		return true;
@@ -378,8 +378,8 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		D2D1_POINT_2L g = snapToGrid(x, y);
 		createBox.left = g.x;
 		createBox.top = g.y;
-		createBox.right = g.x + constraints[createGeomType].stepX;
-		createBox.bottom = g.y + constraints[createGeomType].stepY;
+		createBox.right = g.x + constraints[(int)createGeomType].stepX;
+		createBox.bottom = g.y + constraints[(int)createGeomType].stepY;
 
 		// Create default platform definition
 		GeometryDefinition& cp = createPlatform.def;
@@ -396,8 +396,8 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		cp.moveFuncX = cp.moveFuncY = MT_Linear;
 		cp.rotPoint = cp.skewPoint = cp.scalePoint = PointTopLeft;
 		cp.scalePoint = PointTopLeft;
-		cp.scaleX = constraints[createGeomType].scaleX;
-		cp.scaleY = constraints[createGeomType].scaleY;
+		cp.scaleX = constraints[(int)createGeomType].scaleX;
+		cp.scaleY = constraints[(int)createGeomType].scaleY;
 		cp.shape = GT_Rectangle;
 
 		createPlatform.geom = sharedTools.CreateGeometry(createPlatform.def);
@@ -517,7 +517,7 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 	// Scale a piece of geometry
 	if ((flags & MK_LBUTTON) && editMode == EM_Select && selMode == SM_Scale && selectedGeom && dragPrevX != -1)
 	{
-		if (constraints[selectedGeom->def.surface].allowScale)
+		if (constraints[(int)selectedGeom->def.surface].allowScale)
 		{
 			float sfX = (dX < 0 ? 0.97f : 1.03f);
 			float sfY = (dY < 0 ? 0.97f : 1.03f);
@@ -540,7 +540,7 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 	// Rotate a piece of geometry
 	if ((flags & MK_LBUTTON) && editMode == EM_Select && selMode == SM_Rotate && selectedGeom && dragPrevX != -1)
 	{
-		if (constraints[selectedGeom->def.surface].allowRotate)
+		if (constraints[(int)selectedGeom->def.surface].allowRotate)
 		{
 			selectedGeom->def.rotAngle += dY;
 
@@ -553,7 +553,7 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 	// Skew a piece of geometry
 	if ((flags & MK_LBUTTON) && editMode == EM_Select && selMode == SM_Skew && selectedGeom && dragPrevX != -1)
 	{
-		if (constraints[selectedGeom->def.surface].allowSkew)
+		if (constraints[(int)selectedGeom->def.surface].allowSkew)
 		{
 			selectedGeom->def.skewAngleX -= dX;
 			selectedGeom->def.skewAngleY += dY;
@@ -571,18 +571,18 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 
 		// Update width and height
 		if (g.x > createBox.left)
-			createBox.right = static_cast<LONG>((g.x - createBox.left) / constraints[createGeomType].scaleX) + createBox.left;
+			createBox.right = static_cast<LONG>((g.x - createBox.left) / constraints[(int)createGeomType].scaleX) + createBox.left;
 
 		if (g.y > createBox.top)
-			createBox.bottom = static_cast<LONG>((g.y - createBox.top) / constraints[createGeomType].scaleY) + createBox.top;
+			createBox.bottom = static_cast<LONG>((g.y - createBox.top) / constraints[(int)createGeomType].scaleY) + createBox.top;
 
 		// Clamp width and height to minimum and maximum dimensions
-		createBox.right = std::min(std::max(createBox.right - createBox.left, (long)constraints[createGeomType].stepX), (long)constraints[createGeomType].maxX) + createBox.left;
-		createBox.bottom = std::min(std::max(createBox.bottom - createBox.top, (long)constraints[createGeomType].stepY), (long)constraints[createGeomType].maxY) + createBox.top;
+		createBox.right = std::min(std::max(createBox.right - createBox.left, (long)constraints[(int)createGeomType].stepX), (long)constraints[(int)createGeomType].maxX) + createBox.left;
+		createBox.bottom = std::min(std::max(createBox.bottom - createBox.top, (long)constraints[(int)createGeomType].stepY), (long)constraints[(int)createGeomType].maxY) + createBox.top;
 
 		// Round width and height to minimum step increment
-		createBox.right -= (createBox.right - createBox.left) % constraints[createGeomType].stepX;
-		createBox.bottom -= (createBox.bottom - createBox.top) % constraints[createGeomType].stepY;
+		createBox.right -= (createBox.right - createBox.left) % constraints[(int)createGeomType].stepX;
+		createBox.bottom -= (createBox.bottom - createBox.top) % constraints[(int)createGeomType].stepY;
 
 		// Update geometry definition
 		createPlatform.def.width = createBox.right - createBox.left;
@@ -741,14 +741,14 @@ bool SimpleEditorProgram::OnWindowsMessage(HWND hwnd, UINT message, WPARAM wPara
 
 			// If there is selected geometry, update its surface type if allowed
 			if (selectedGeom)
-				if (constraints[(*selectedGeomIt).def.surface].allowChangeFrom
-					&& constraints[cGT].allowChangeTo)
+				if (constraints[(int)(*selectedGeomIt).def.surface].allowChangeFrom
+					&& constraints[(int)cGT].allowChangeTo)
 					(*selectedGeomIt).def.surface = cGT;
 				else
 					cGT = createGeomType;
 
 			createGeomType = cGT;
-			windows.SetDropdownItem((HWND)lParam, createGeomType);
+			windows.SetDropdownItem((HWND)lParam, (int)createGeomType);
 		}
 
 		// Click in edit options toolbar
@@ -1122,7 +1122,7 @@ void SimpleEditorProgram::DrawScene()
 	if (createBox.left != -1)
 	{
 		Screen.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
-		SetBrush(surfaces[createPlatform.def.surface].tile);
+		SetBrush(surfaces[(int)createPlatform.def.surface].tile);
 		//createPlatform.geom.Fill();
 		FillGeom(createPlatform.geom);
 

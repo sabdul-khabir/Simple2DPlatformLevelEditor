@@ -22,7 +22,7 @@ public:
 	const TCHAR* name;
 };
 
-enum BrushType
+enum class BrushType
 {
 	None,
 	Image,

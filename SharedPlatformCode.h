@@ -13,14 +13,15 @@
 // Surface types
 const int SurfaceTypes = 5;
 
-typedef enum {
+enum class SurfaceType {
 	None = -1,
 	Normal = 0,
+
 	Frictionless = 1,
 	Sticky = 2,
 	Ladder = 3,
 	JumpThrough = 4
-} SurfaceType;
+} ;
 
 // Geometry types
 typedef enum { GT_Rectangle, GT_Freeform } GeometryType;
@@ -34,7 +35,7 @@ typedef enum {
 } MovementType;
 
 // This structure allows us to quickly define the layout of each landscape object
-typedef struct {
+typedef struct _GeometryDefinition {
 	
 	// Settings for rectangle geometry
 	int width;
