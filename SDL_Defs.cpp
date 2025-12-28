@@ -7,7 +7,7 @@
 #include "SDL_Blitter.h"
 #include <stdarg.h>
 #include <string.h>
-
+#include "SDL_gfxBlitFunc.h"
 //Color routines below are part of the Allegro game programming library
 //Author:By Shawn Hargreaves
 //Allegro homepage, http://www.talula.demon.co.uk/allegro/.
@@ -1743,7 +1743,10 @@ void SDL_FreeSurface(SDL_Surface* surface)
 int ConvertBlit(SDL_Surface* src, SDL_Rect* srcrect,
 	SDL_Surface* dst, SDL_Rect* dstrect)
 {
-	TRACE("CONVERT BLT FAILED");
+	//TRACE("CONVERT BLT FAILED");
+	//returns Returns 1 if blit was performed, 0 otherwise, or -1 if an error occured.
+	int res = SDL_gfxBlitRGBA(src, srcrect, dst, dstrect);//DO a slow blit that converts formats on the fly
+	if (res == -1) return -1;
 	return 0;
 }
 

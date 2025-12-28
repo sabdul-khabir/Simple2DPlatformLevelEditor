@@ -6,6 +6,7 @@
 #include "SimpleColour.h"
 #include "ImageLoader.h"
 #include "SDL_gfxBlitFunc.h"
+#include "SDL_gfxPrimitives_font.h"
 
 SimpleRenderSDL::SimpleRenderSDL() 
 {
@@ -23,6 +24,7 @@ void SimpleRenderSDL::ZeroVars(void)
 	screen = NULL;
 	svWidth = svHeight = -1;
 	safeClientRect.left = safeClientRect.right = safeClientRect.top = safeClientRect.bottom = 0;
+	gfxPrimitivesSetFont(NULL, 8, 8);
 }
 
 bool  SimpleRenderSDL::ResizeScreen(int w, int h, HWND vWind)

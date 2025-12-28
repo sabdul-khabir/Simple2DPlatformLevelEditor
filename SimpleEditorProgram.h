@@ -109,6 +109,7 @@ class SimpleEditorProgram : public SimpleRenderSDL
 	//Limit
 	SimpleGeometry Screen;
 	void CalculateSafeDrawArea(void);
+	char draw_str_buf[1442];
 public:
 
 	void Init(HWND);

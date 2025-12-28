@@ -310,6 +310,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 				selectedGeom->def.topLeftY += g.y - static_cast<int>(b.top);
 
 				selectedGeom->geom = sharedTools.CreateGeometry(selectedGeom->def);
+				TRACE("UPDATED GEO OF SELECTED ITEM - FINISHED DRAG");
 			}
 
 			return true;
@@ -404,7 +405,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		createPlatform.geom.GetBounds();//test
 
 		Invalidate();
-		TRACE("CREATE GEO");
+		TRACE("CREATED NEW PLATFORM GEO - ON MOUSE DOWN");
 		return true;
 	}
 
@@ -510,7 +511,7 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 
 		// Re-generate geometry
 		selectedGeom->geom = sharedTools.CreateGeometry(selectedGeom->def);
-
+		TRACE("UPDATED GEO OF SELECTED ITEM - CURRENTLY DRAGGING");
 		processed = true;
 	}
 
@@ -532,7 +533,7 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 			selectedGeom->def.scaleY *= abs(dY) * sfY;
 
 			selectedGeom->geom = sharedTools.CreateGeometry(selectedGeom->def);
-
+			TRACE("UPDATED GEO OF SELECTED ITEM - SCALING");
 			processed = true;
 		}
 	}
@@ -545,7 +546,7 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 			selectedGeom->def.rotAngle += dY;
 
 			selectedGeom->geom = sharedTools.CreateGeometry(selectedGeom->def);
-
+			TRACE("UPDATED GEO OF SELECTED ITEM - ROTATING");
 			processed = true;
 		}
 	}
@@ -559,6 +560,7 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 			selectedGeom->def.skewAngleY += dY;
 
 			selectedGeom->geom = sharedTools.CreateGeometry(selectedGeom->def);
+			TRACE("UPDATED GEO OF SELECTED ITEM - SKEWING");
 		}
 
 		processed = true;
@@ -588,7 +590,7 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 		createPlatform.def.width = createBox.right - createBox.left;
 		createPlatform.def.height = createBox.bottom - createBox.top;
 		createPlatform.geom = sharedTools.CreateGeometry(createPlatform.def);
-
+		TRACE("CREATING GEO OF SELECTED ITEM - DRAGGING");
 		processed = true;
 	}
 
@@ -656,6 +658,7 @@ bool SimpleEditorProgram::OnKeyDown(int key, int rc, bool prev)
 			selectedGeom->def.rotAngle += 90;
 
 		selectedGeom->geom = sharedTools.CreateGeometry(selectedGeom->def);
+		TRACE("SNAPPING GEO");
 	}
 
 	// Toggle grid on/off
@@ -1137,6 +1140,10 @@ void SimpleEditorProgram::DrawScene()
 	{
 		TRACE("NO DRAW CREATE GEO");
 	}
+
+	
+	sprintf_s(draw_str_buf, 1443, "WorldObjects: %i", worldObjects.size());
+	Text(25, 40, draw_str_buf, Black, 0, 0);
 	return;
 	// Draw bounding box of currently selected item
 	SetBrush(Colour::White);
