@@ -9,6 +9,7 @@
 
 #include "SimpleRender.h"
 #include "SimpleAnimation.h"
+#include <map>
 
 // Surface types
 const int SurfaceTypes = 5;
@@ -23,6 +24,17 @@ enum class SurfaceType {
 	JumpThrough = 4
 } ;
 
+constexpr  const char* surfaceTypeToString(const SurfaceType surfType) {
+	switch (surfType) {
+	case SurfaceType::None: return "None";
+	case SurfaceType::Normal:   return "Normal";
+	case SurfaceType::Frictionless:  return "Frictionless";
+	case SurfaceType::Sticky: return "Sticky";
+	case SurfaceType::Ladder:   return "Ladder";
+	case SurfaceType::JumpThrough:  return "JumpThrough";
+	default:           return "???"; // Handle unrecognized values
+	}
+}
 // Geometry types
 typedef enum { GT_Rectangle, GT_Freeform } GeometryType;
 

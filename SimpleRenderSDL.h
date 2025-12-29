@@ -64,7 +64,7 @@ public:
 
 class SimpleRenderSDL 
 {
-private:
+protected:
 
 	HBITMAP hBitmap;//created with CreateBitmap()
 	SDL_Surface* screen;//holds the actual memory

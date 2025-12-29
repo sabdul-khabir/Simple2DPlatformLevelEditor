@@ -74,7 +74,7 @@ HWND WindowsHelper::CreateToolbar(HWND parent, unsigned int nButtons, int *butto
 	HIMAGELIST himl;
 
 	HWND toolbar = CreateWindowEx(WS_EX_TOPMOST, TOOLBARCLASSNAME, NULL,
-		WS_CHILD | (imageResource? TBSTYLE_LIST : TBSTYLE_FLAT) | WS_CLIPCHILDREN | WS_CLIPSIBLINGS | CCS_NODIVIDER | CCS_NORESIZE | WS_VISIBLE,
+		WS_CHILD | (imageResource? TBSTYLE_LIST : TBSTYLE_FLAT) | WS_CLIPCHILDREN | WS_CLIPSIBLINGS | CCS_NODIVIDER | CCS_NORESIZE | WS_VISIBLE | TBSTYLE_TOOLTIPS,
 		0, 0, 0, 0, parent, nullptr, HINST_THISCOMPONENT, nullptr);
 
 	if (!toolbar) throw;

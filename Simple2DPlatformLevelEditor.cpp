@@ -159,12 +159,15 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
     switch (message)
     {
+    case WM_NOTIFY:
+       gSimpleEditor.Notify(((LPNMHDR)lParam));
+    break;
     case WM_CREATE:
       // TRACE("WM_CREATE CALLED -Initializing Editor");
       // spapp.Init(0);
       // HandleMainMenuEnables(hWnd);
       // SetMenuDefault(hWnd);
-       gSimpleEditor.Init(hWnd);
+       gSimpleEditor.Init(hWnd, hInst);
     break;
     case WM_CLOSE:
        //TRACE("WM_CLOSE: Shutting down editor");

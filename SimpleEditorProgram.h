@@ -109,10 +109,15 @@ class SimpleEditorProgram : public SimpleRenderSDL
 	//Limit
 	SimpleGeometry Screen;
 	void CalculateSafeDrawArea(void);
-	char draw_str_buf[1442];
+	char draw_str_buf[1024];
+	char mouse_geo_info_buf[1024];
+	char mouse_geo_info_buf2[1024];
+	char mode_change_info_buf[1024];
+	char debug_info_buf[1024];
+
 public:
 
-	void Init(HWND);
+	void Init(HWND, HINSTANCE);
 	void Close(void);
 
 	// API entry points
@@ -126,6 +131,7 @@ public:
 	bool OnWindowsMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 	bool OnWindowResize(unsigned int width, unsigned int height, bool finishedResize);
 	bool OnPaint(HDC hdc);
+	bool Notify(LPNMHDR pNMHDR);
 
 	// Shared code base
 	SharedTools sharedTools;
@@ -248,6 +254,7 @@ public:
 	WindowsHelper windows;
 	TCHAR* WindowName;
 	HWND WindowHandle;
+	HINSTANCE WindowInstance;
 
 	HWND GetWindow(void);
 	void SetWindowTitle(const char* title);
