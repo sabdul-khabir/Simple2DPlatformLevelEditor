@@ -130,14 +130,14 @@ HWND WindowsHelper::CreateDropdownList(HWND parent, unsigned int nItems, const T
 
 	SetFontFromTheme(hwnd);
 
-	TCHAR A[20];
+	TCHAR A[100];
 	unsigned int k = 0;
 
 	memset(&A, 0, sizeof(A));
 	for (k = 0; k < nItems; k++)
 	{
 		wcscpy_s(A, sizeof(A)/sizeof(TCHAR), (TCHAR *)items[k]);
-		SendMessageA(hwnd,(UINT) CB_ADDSTRING, (WPARAM)0, (LPARAM)A);
+		SendMessage(hwnd,(UINT) CB_ADDSTRING, (WPARAM)0, (LPARAM)A);
 	}
 
 	SetDropdownItem(hwnd, defaultSelection);

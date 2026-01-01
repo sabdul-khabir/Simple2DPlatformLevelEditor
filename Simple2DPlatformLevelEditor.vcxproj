@@ -193,6 +193,10 @@
     <ResourceCompile Include="Simple2DPlatformLevelEditor.rc" />
   </ItemGroup>
   <ItemGroup>
+    <Image Include="actions.bmp" />
+    <Image Include="edit.bmp" />
+    <Image Include="grid.bmp" />
+    <Image Include="mode.bmp" />
     <Image Include="Simple2DPlatformLevelEditor.ico" />
     <Image Include="small.ico" />
   </ItemGroup>

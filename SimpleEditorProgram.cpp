@@ -25,6 +25,7 @@ void SimpleEditorProgram::Init(HWND hWnd, HINSTANCE hInst)
 	memset(mouse_geo_info_buf2, 0, 1024);
 	memset(mode_change_info_buf, 0, 1024);
 	memset(debug_info_buf, 0, 1024);
+	draw_debug_text = true;
 
 	Invalidate();
 }
@@ -278,29 +279,26 @@ bool SimpleEditorProgram::OnWindowResize(unsigned int width, unsigned int height
 }
 
 // Process mouse clicks
-bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags)
+bool SimpleEditorProgram::OnMouseButton(UINT message, int mouseX, int mouseY, WPARAM flags)
 {
 	//account for toolbar
-	y -= safeClientRect.top;
+	mouseY -= safeClientRect.top;
 
-	const int original_x = x;
-	const int original_y = y;
+	// Change mouse co-ordinates to current world co-ordinates
+	const int worldX = mouseX - scrollX;
+	const int worldY = mouseY - scrollY;
 
 	// Start any left-button drag regardless of edit mode
 	if (message == WM_LBUTTONDOWN || message == WM_MBUTTONDOWN)
 	{
 		if (dragStartX == -1)
 		{
-			dragStartX = x;
-			dragStartY = y;
+			dragStartX = mouseX;
+			dragStartY = mouseY;
 		}
 
-		dragPrevX = x;
-		dragPrevY = y;
-
-		// Chaneg mouse co-ordinates to current world co-ordinates
-		x -= scrollX;
-		y -= scrollY;
+		dragPrevX = mouseX;
+		dragPrevY = mouseY;
 	}
 
 	// Stop dragging regardless of edit mode
@@ -324,7 +322,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 
 				selectedGeom->geom = sharedTools.CreateGeometry(selectedGeom->def);
 				TRACE("UPDATED GEO OF SELECTED ITEM - FINISHED DRAG");
-				sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT UPDATED MX:%i MY:%i WORLDX:%i WORLDY:%i OBJX:%i OBJY:%i TYPE:%s", original_x, original_y, x, y, g.x, g.y, surfaceTypeToString(selectedGeom->def.surface));
+				sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT UPDATED MX:%i MY:%i WORLDX:%i WORLDY:%i OBJX:%i OBJY:%i TYPE:%s", mouseX, mouseY, worldX, worldY, g.x, g.y, surfaceTypeToString(selectedGeom->def.surface));
 			}
 
 			return true;
@@ -339,7 +337,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		{
 			TRACE("GEO ALREADY SELECTED");
 			D2D1_RECT_F b = { 0,0,0,0 };// = selectedGeom->geom.GetBounds(); todo
-			if (b.left <= x && b.right >= x && b.top <= y && b.bottom >= y)
+			if (b.left <= worldX && b.right >= worldX && b.top <= worldY && b.bottom >= worldY)
 				return true;
 		}
 
@@ -348,7 +346,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		SelectGeometry(worldObjects.end());
 
 		// See if we have selected the player
-		if (x >= playerStartX && x < playerStartX + playerW && y >= playerStartY && y < playerStartY + playerH)
+		if (worldX >= playerStartX && worldX < playerStartX + playerW && worldY >= playerStartY && worldY < playerStartY + playerH)
 		{
 			selectedPlayer = true;
 
@@ -356,7 +354,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 			selMode = SM_Move;
 			windows.SetToolbarItem(hwndEditMode, selMode);
 			TRACE("PLAYER SELECTED");
-			sprintf_s(mouse_geo_info_buf, 1024, "PLAYER SELECTED MX:%i MY:%i WORLDX:%i WORLDY:%i OBJX:%f OBJY:%f", original_x, original_y, x, y, playerStartX, playerStartY);
+			sprintf_s(mouse_geo_info_buf, 1024, "PLAYER SELECTED MX:%i MY:%i WORLDX:%i WORLDY:%i OBJX:%f OBJY:%f", mouseX, mouseY, worldX, worldY, playerStartX, playerStartY);
 			Invalidate();
 			return true;
 		}
@@ -368,12 +366,12 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		{
 			D2D1_RECT_F rect = { 0,0,0,0 };// = (*it).geom.GetBounds(); todo
 
-			if (rect.left <= x && rect.right >= x && rect.top <= y && rect.bottom >= y)
+			if (rect.left <= worldX && rect.right >= worldX && rect.top <= worldY && rect.bottom >= worldY)
 			{
-				if ((*it).geom.ContainsPoint(x, y))
+				if ((*it).geom.ContainsPoint(worldX, worldY))
 				{
 					TRACE("WORLD OBJECT SELECTED");
-					sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT SELECTED MX:%i MY:%i WORLDX:%i WORLDY:%i OBJX:%f OBJY:%f TYPE:%s", original_x, original_y, x, y, rect.left, rect.top, surfaceTypeToString((*it).def.surface));
+					sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT SELECTED MX:%i MY:%i WORLDX:%i WORLDY:%i OBJX:%f OBJY:%f TYPE:%s", mouseX, mouseY, worldX, worldY, rect.left, rect.top, surfaceTypeToString((*it).def.surface));
 					SelectGeometry(it);
 				}
 			}
@@ -393,7 +391,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 	if (message == WM_LBUTTONDOWN && editMode == EM_NewGeom)
 	{
 		// Create initial bounding box using mouse cursor as top-left point
-		D2D1_POINT_2L g = snapToGrid(x, y);
+		D2D1_POINT_2L g = snapToGrid(worldX, worldY);
 		createBox.left = g.x;
 		createBox.top = g.y;
 		createBox.right = g.x + constraints[(int)createGeomType].stepX;
@@ -423,7 +421,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 
 
 
-		sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT CREATING MX:%i MY:%i WORLDX:%i WORLDY:%i SNAPX:%i SNAPY:%i W:%i H:%i TYPE:%s", original_x, original_y, x, y, g.x, g.y, cp.width, cp.height, surfaceTypeToString(createGeomType));
+		sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT CREATING MX:%i MY:%i WORLDX:%i WORLDY:%i SNAPX:%i SNAPY:%i W:%i H:%i TYPE:%s", mouseX, mouseY, worldX, worldY, g.x, g.y, cp.width, cp.height, surfaceTypeToString(createGeomType));
 		TRACE("CREATED NEW PLATFORM GEO - ON MOUSE DOWN %s", mouse_geo_info_buf);
 		Invalidate();
 		return true;
@@ -445,7 +443,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 		SelectGeometry(worldObjects.end() - 1);
 
 		TRACE("STOP CREATE GO");
-		sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT CREATED MX:%i MY:%i WORLDX:%i WORLDY:%i SNAPX:%i SNAPY:%i W:%i H:%i TYPE:%s", original_x, original_y, x, y, createPlatform.def.topLeftX, createPlatform.def.topLeftY, createPlatform.def.width, createPlatform.def.height, surfaceTypeToString(createPlatform.def.surface));
+		sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT CREATED MX:%i MY:%i WORLDX:%i WORLDY:%i SNAPX:%i SNAPY:%i W:%i H:%i TYPE:%s", mouseX, mouseY, worldX, worldY, createPlatform.def.topLeftX, createPlatform.def.topLeftY, createPlatform.def.width, createPlatform.def.height, surfaceTypeToString(createPlatform.def.surface));
 		Invalidate();
 		return true;
 	}
@@ -453,8 +451,8 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 	// Start panning the game world
 	if (message == WM_RBUTTONDOWN)
 	{
-		dragPrevX = x;
-		dragPrevY = y;
+		dragPrevX = mouseX;
+		dragPrevY = mouseY;
 
 		panning = true;
 		sprintf_s(mouse_geo_info_buf, 1024, "STARTING PANNING scrollX:%i scrollY:%i", scrollX, scrollY);
@@ -483,35 +481,35 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int x, int y, WPARAM flags
 }
 
 // Mouse movement/drag
-bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
+bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 {
 	int dX, dY, tdX, tdY;
 
 	//adjust for toolbar
-	y -= safeClientRect.top;
+	mouseY -= safeClientRect.top;
 
 	// Auto-scroll when dragging at window edges
 	if (dragStartX != -1)
 	{
-		//if (x >= ResolutionX - edgeScrollW) scrollX -= edgeScrollX;
-		//if (x < edgeScrollW) scrollX += edgeScrollX;
-		//if (y >= ResolutionY - edgeScrollH) scrollY -= edgeScrollY;
-		//if (y < edgeScrollH + 23 /* toolbar height */) scrollY += edgeScrollY;
+		//if (mouseX >= ResolutionX - edgeScrollW) scrollX -= edgeScrollX;
+		//if (mouseX < edgeScrollW) scrollX += edgeScrollX;
+		//if (mouseY >= ResolutionY - edgeScrollH) scrollY -= edgeScrollY;
+		//if (mouseY < edgeScrollH + 23 /* toolbar height */) scrollY += edgeScrollY;
 	}
 
 	// Calculate movement delta from previous frame
 	if (dragPrevX != -1 || panning)
 	{
-		dX = x - dragPrevX;
-		dY = y - dragPrevY;
-		tdX = x - dragStartX;
-		tdY = y - dragStartY;
+		dX = mouseX - dragPrevX;
+		dY = mouseY - dragPrevY;
+		tdX = mouseX - dragStartX;
+		tdY = mouseY - dragStartY;
 	}
 
-	const int worldX = x - scrollX;
-	const int worldY = y - scrollY;
+	const int worldX = mouseX - scrollX;
+	const int worldY = mouseY - scrollY;
 
-	sprintf_s(mouse_geo_info_buf, 1024, "MX:%i MY:%i WORLDX:%i WORLDY:%i", x, y, worldX, worldY);
+	sprintf_s(mouse_geo_info_buf, 1024, "MX:%i MY:%i WORLDX:%i WORLDY:%i", mouseX, mouseY, worldX, worldY);
 
 	bool processed = false;
 
@@ -629,7 +627,7 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 		createPlatform.def.height = createBox.bottom - createBox.top;
 		createPlatform.geom = sharedTools.CreateGeometry(createPlatform.def);
 
-		sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT CREATING AND SIZING MX:%i MY:%i WX:%i WY:%i SNAPX:%i SNAPY:%i W:%i H:%i TYPE:%s", x, y, worldX, worldY, g.x, g.y, createPlatform.def.width, createPlatform.def.height, surfaceTypeToString(createPlatform.def.surface));
+		sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT CREATING AND SIZING MX:%i MY:%i WX:%i WY:%i SNAPX:%i SNAPY:%i W:%i H:%i TYPE:%s", mouseX, mouseY, worldX, worldY, g.x, g.y, createPlatform.def.width, createPlatform.def.height, surfaceTypeToString(createPlatform.def.surface));
 		//sprintf_s(mouse_geo_info_buf2, 1024, "CBLeft:%i CBTop:%i CBRight:%i CBBottom:%i GX:%i GY:%i", createBox.left, createBox.top, createBox.right, createBox.bottom, g.x, g.y);
 
 		TRACE("CREATING GEO OF SELECTED ITEM - DRAGGING");
@@ -641,15 +639,15 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 	{
 		scrollX += dX * 2;
 		scrollY += dY * 2;
-		sprintf_s(mouse_geo_info_buf, 1024, "PANNING MX:%i MY:%i WORLDX:%i WORLDY:%i DX:%i DY:%i SCROLLX:%i SCROLLY:%i", x, y, worldX, worldY, dX, dY, scrollX, scrollY);
+		sprintf_s(mouse_geo_info_buf, 1024, "PANNING MX:%i MY:%i WORLDX:%i WORLDY:%i DX:%i DY:%i SCROLLX:%i SCROLLY:%i", mouseX, mouseY, worldX, worldY, dX, dY, scrollX, scrollY);
 		processed = true;
 	}
 
 	// Remember current mouse co-ordinates for next frame
 	if (dragPrevX != -1)
 	{
-		dragPrevX = x;
-		dragPrevY = y;
+		dragPrevX = mouseX;
+		dragPrevY = mouseY;
 	}
 
 	//if (processed)
@@ -661,10 +659,10 @@ bool SimpleEditorProgram::OnMouseMove(int x, int y, WPARAM flags)
 }
 
 // Key presses
-bool SimpleEditorProgram::OnKeyDown(int key, int rc, bool prev)
+bool SimpleEditorProgram::OnKeyDown(int vKey, unsigned int flags, bool prevKeyState)
 {
 	// Delete selected geometry
-	if (key == VK_DELETE && selectedGeom)
+	if (vKey == VK_DELETE && selectedGeom)
 	{
 		worldObjects.erase(selectedGeomIt);
 		SelectGeometry(worldObjects.end());
@@ -674,7 +672,7 @@ bool SimpleEditorProgram::OnKeyDown(int key, int rc, bool prev)
 	}
 
 	// Bring selected geometry to front of render queue
-	if (key == 'F' && selectedGeom)
+	if (vKey == 'F' && selectedGeom)
 	{
 		Platform p = *selectedGeom;
 		worldObjects.erase(selectedGeomIt);
@@ -686,7 +684,7 @@ bool SimpleEditorProgram::OnKeyDown(int key, int rc, bool prev)
 	}
 
 	// Push selected geometry to back of render queue
-	if (key == 'B' && selectedGeom)
+	if (vKey == 'B' && selectedGeom)
 	{
 		Platform p = *selectedGeom;
 		worldObjects.erase(selectedGeomIt);
@@ -698,7 +696,7 @@ bool SimpleEditorProgram::OnKeyDown(int key, int rc, bool prev)
 	}
 
 	// Snap geometry to nearest 90 degree angle of rotation, or rotate 90 degrees more
-	if (key == 'S' && selectedGeom)
+	if (vKey == 'S' && selectedGeom)
 	{
 		if (static_cast<int>(selectedGeom->def.rotAngle) % 90)
 			selectedGeom->def.rotAngle -= static_cast<int>(selectedGeom->def.rotAngle) % 90;
@@ -709,10 +707,11 @@ bool SimpleEditorProgram::OnKeyDown(int key, int rc, bool prev)
 		sprintf_s(mode_change_info_buf, 1024, "SELECTED ITEM SNAPPED ANGLE");
 		TRACE("SNAPPING GEO");
 		Invalidate();
+		return true;
 	}
 
 	// Toggle grid on/off
-	if (key == 'G')
+	if (vKey == 'G')
 	{
 		useGrid = !useGrid;
 		windows.SetToolbarItem(hwndEditOptions, EO_Grid, useGrid);
@@ -721,10 +720,19 @@ bool SimpleEditorProgram::OnKeyDown(int key, int rc, bool prev)
 	}
 
 	// Center game world view on player
-	if (key == 'P')
+	if (vKey == 'P')
 	{
 		scrollX = static_cast<int>(-playerStartX) + ResolutionX / 2;
 		scrollY = static_cast<int>(-playerStartY) + ResolutionY / 2;
+		Invalidate();
+		return true;
+	}
+
+	if (vKey == 'D')
+	{
+		draw_debug_text = !draw_debug_text;
+		Invalidate();
+		return true;
 	}
 
 	return false;
@@ -757,12 +765,14 @@ bool SimpleEditorProgram::OnWindowsMessage(HWND hwnd, UINT message, WPARAM wPara
 					wcscpy_s(editFilename, L"untitled.splevel");
 					scrollX = scrollY = 0;
 					playerStartX = playerStartY = 0;
+					Invalidate();
 				}
 				break;
 
 				// Load level
 			case AT_Load:
 				LoadDialog();
+				Invalidate();
 				break;
 
 				// Save level
@@ -791,15 +801,22 @@ bool SimpleEditorProgram::OnWindowsMessage(HWND hwnd, UINT message, WPARAM wPara
 		{
 			processed = true;
 			SurfaceType cGT = (SurfaceType)windows.GetDropdownItem((HWND)lParam);
-
+			TRACE("dropdown value SURFACETYPE %s", surfaceTypeToString(cGT));
 			// If there is selected geometry, update its surface type if allowed
 			if (selectedGeom)
-				if (constraints[(int)(*selectedGeomIt).def.surface].allowChangeFrom
-					&& constraints[(int)cGT].allowChangeTo)
+			{
+				if (constraints[(int)(*selectedGeomIt).def.surface].allowChangeFrom && constraints[(int)cGT].allowChangeTo)
+				{
+					TRACE("SURFACE TYPE CHANGE IS ALLOWED - OK");
 					(*selectedGeomIt).def.surface = cGT;
+				}
 				else
+				{
+					TRACE("SURFACE TYPE CHANGE IS NOT ALLOWED");
 					cGT = createGeomType;
-
+				}
+			}
+			TRACE("will set value SURFACETYPE %s", surfaceTypeToString(cGT));
 			createGeomType = cGT;
 			windows.SetDropdownItem((HWND)lParam, (int)createGeomType);
 		}
@@ -1172,6 +1189,7 @@ void SimpleEditorProgram::DrawScene()
 	}
 
 	// Draw the currently created geometry if applicable
+	// Draw geometry that is currently being created
 	if (createBox.left != -1)
 	{
 		Screen.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
@@ -1191,17 +1209,21 @@ void SimpleEditorProgram::DrawScene()
 		TRACE("NO DRAW CREATE GEO");
 	}
 
-	
-	sprintf_s(draw_str_buf, 1024, "WorldObjects: %i", worldObjects.size());
-	Text(0, 40, draw_str_buf, Black, 0, 0);
+	if (draw_debug_text)
+	{
+		sprintf_s(draw_str_buf, 1024, "WorldObjects: %llu", worldObjects.size());
+		const int textXOffset = 25;
+		const int textYOffset = 0;
+		Text(0 + textXOffset, 40 + textYOffset, draw_str_buf, Black, 0, 0);
 
-	Text(0, 60, mouse_geo_info_buf, Black, 0, 0);
-	Text(0, 70, mouse_geo_info_buf2, Black, 0, 0);
+		Text(0 + textXOffset, 60 + textYOffset, mouse_geo_info_buf, Black, 0, 0);
+		Text(0 + textXOffset, 70 + textYOffset, mouse_geo_info_buf2, Black, 0, 0);
 
-	Text(0, 80, mode_change_info_buf, Black, 0, 0);
+		Text(0 + textXOffset, 80 + textYOffset, mode_change_info_buf, Black, 0, 0);
 
-	Text(0, 100, debug_info_buf, Black, 0, 0);
-	return;
+		Text(0 + textXOffset, 100 + textYOffset, debug_info_buf, Black, 0, 0);
+	}
+
 	// Draw bounding box of currently selected item
 	SetBrush(Colour::White);
 
@@ -1231,26 +1253,34 @@ void SimpleEditorProgram::DrawScene()
 
 	if (editMode == EM_Select)
 	{
-		Text(25, 40, "Press F to bring object to front", Black,0,0);
-		Text(25, 60, "Press B to push object to back", Black, 0, 0);
-		Text(25, 80, "Press DELETE to delete object", Black, 0, 0);
-		Text(25, 100, "Drag with left button to distort object", Black, 0, 0);
-		Text(25, 120, "Hold mouse wheel to move selected object", Black, 0, 0);
-		Text(25, 140, "Change surface type drop-down to re-surface object", Black, 0, 0);
+		const int textXOffset = 0;
+		const int textYOffset = 250;
+		Text(25 + textXOffset, 40 + textYOffset, "Press F to bring object to front", Black,0,0);
+		Text(25 + textXOffset, 60 + textYOffset, "Press B to push object to back", Black, 0, 0);
+		Text(25 + textXOffset, 80 + textYOffset, "Press DELETE to delete object", Black, 0, 0);
+		Text(25 + textXOffset, 100 + textYOffset, "Drag with left button to distort object", Black, 0, 0);
+		Text(25 + textXOffset, 120 + textYOffset, "Hold mouse wheel to move selected object", Black, 0, 0);
+		Text(25 + textXOffset, 140 + textYOffset, "Change surface type drop-down to re-surface object", Black, 0, 0);
 	}
 
 	if (editMode == EM_NewGeom)
 	{
-		Text(25, 40, "Drag with left button to create geometry", Black, 0, 0);
+		const int textXOffset = 25;
+		const int textYOffset = 250;
+		Text(25 + textXOffset, 40 + textYOffset, "Drag with left button to create geometry", Black, 0, 0);
 	}
 
 	SetTextFormat(MakeTextFormat(L"Verdana", 14.0f, DWRITE_TEXT_ALIGNMENT_TRAILING));
 
-	Text(0, 40, "RMB (hold) - pan view", Colour::White, ResolutionX - 10, ResolutionY);
-	Text(0, 60, "G - toggle grid", Colour::White, ResolutionX - 10, ResolutionY);
-	Text(0, 80, "S - snap sel. to nearest plane / rot 90", Colour::White, ResolutionX - 10, ResolutionY);
-	Text(0, 100, "P - centre on player", Colour::White, ResolutionX - 10, ResolutionY);
-
+	{
+		const int textXOffset = 25;
+		const int textYOffset = 120;
+		Text(0 + textXOffset, 40 + textYOffset, "RMB (hold) - pan view", Colour::Black, ResolutionX - 10, ResolutionY);
+		Text(0 + textXOffset, 60 + textYOffset, "G - toggle grid", Colour::Black, ResolutionX - 10, ResolutionY);
+		Text(0 + textXOffset, 80 + textYOffset, "S - snap sel. to nearest plane / rot 90", Colour::Black, ResolutionX - 10, ResolutionY);
+		Text(0 + textXOffset, 100 + textYOffset,"P - centre on player", Colour::Black, ResolutionX - 10, ResolutionY);
+		Text(0 + textXOffset, 120 + textYOffset, "D - toggle debug text", Colour::Black, ResolutionX - 10, ResolutionY);
+	}
 	// Update window title
 	UpdateWindowTitle();
 }
@@ -1281,8 +1311,8 @@ bool SimpleEditorProgram::Notify(LPNMHDR pNMHDR)
 			lpttt->hinst = WindowInstance;
 
 			UINT_PTR idButton = lpttt->hdr.idFrom;
-			TRACE("IDBUTTON: %i", idButton);
-			sprintf_s(debug_info_buf, 1024, "NOTIFY:%i", idButton);
+			TRACE("IDBUTTON: %lu", idButton);
+			sprintf_s(debug_info_buf, 1024, "NOTIFY:%lu", idButton);
 			switch (idButton)
 			{
 

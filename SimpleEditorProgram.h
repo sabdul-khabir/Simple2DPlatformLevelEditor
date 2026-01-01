@@ -114,7 +114,7 @@ class SimpleEditorProgram : public SimpleRenderSDL
 	char mouse_geo_info_buf2[1024];
 	char mode_change_info_buf[1024];
 	char debug_info_buf[1024];
-
+	bool draw_debug_text;
 public:
 
 	void Init(HWND, HINSTANCE);
@@ -127,7 +127,7 @@ public:
 	// Window events
 	bool OnMouseButton(UINT message, int x, int y, WPARAM flags);
 	bool OnMouseMove(int x, int y, WPARAM flags);
-	bool OnKeyDown(int key, int rc, bool prev);
+	bool OnKeyDown(int vkey, unsigned int flags, bool prev);
 	bool OnWindowsMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 	bool OnWindowResize(unsigned int width, unsigned int height, bool finishedResize);
 	bool OnPaint(HDC hdc);

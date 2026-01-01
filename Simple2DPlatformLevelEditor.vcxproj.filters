@@ -150,5 +150,17 @@
     <Image Include="Simple2DPlatformLevelEditor.ico">
       <Filter>Resource Files</Filter>
     </Image>
+    <Image Include="actions.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="edit.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="grid.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="mode.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
   </ItemGroup>
 </Project>
