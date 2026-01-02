@@ -63,7 +63,7 @@ typedef struct _GeometryDefinition {
 	float skewAngleX;
 	float skewAngleY;
 	GeometryTransformPoint skewPoint;
-	float rotAngle;
+	float rotAngle;//degrees
 	GeometryTransformPoint rotPoint;
 
 	// Geometry location

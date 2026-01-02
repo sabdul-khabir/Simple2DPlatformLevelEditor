@@ -51,7 +51,7 @@ private:
 
 public:
 
-	SimpleGeometry() {}
+	SimpleGeometry() : SimpleGeometry(olc::utils::geom2d::rect<float>{}, FillType::Filled) {}
 	SimpleGeometry(olc::utils::geom2d::rect<float> rc, FillType ft = FillType::Filled) :
 		geo(rc) , 
 		fillType(ft), 
@@ -60,6 +60,7 @@ public:
 		defaultStrokeWidth(1.0f),
 		relativeDrawPos(Default){}
 
+	void SetSize(float w, float h);
 	void SetTransform(glm::mat4);
 	glm::mat4 Scale(float x, float y, GeometryTransformPoint point);
 	glm::mat4 Skew(float x, float y, GeometryTransformPoint point);
@@ -72,6 +73,7 @@ public:
 
 	olc::utils::geom2d::rect<float> GetBounds2(glm::mat4 d = glm::mat4(1.0f));
 	struct D2D_RECT_F GetBounds(glm::mat4 mat = glm::mat4(1.0f));
+	glm::vec3 GetTranslation(void);
 
 	bool ContainsPoint(int x, int y);
 	void Fill(HDC);

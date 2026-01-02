@@ -176,3 +176,16 @@ void SimpleGeometry::Fill(HDC hdc)
 	// Draw a filled rectangle using the brush
 	Rectangle(hdc, 50, 50, 200, 150);
 }
+
+glm::vec3 SimpleGeometry::GetTranslation(void)
+{
+	return glm::vec3(transform[3]);
+}
+
+void SimpleGeometry::SetSize(float w, float h)
+{
+	geo.pos.x = 0.0f;
+	geo.pos.y = 0.0f;
+	geo.size.x = w;
+	geo.size.y = h;
+}

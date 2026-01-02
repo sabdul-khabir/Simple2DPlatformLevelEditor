@@ -76,6 +76,7 @@ protected:
 	Colour clearColor;
 	ImageBrushSDL currentBrush;
 	TextAssetSDL currentFont;
+	SimpleGeometry Viewport;
 
 	void ZeroVars(void);
 

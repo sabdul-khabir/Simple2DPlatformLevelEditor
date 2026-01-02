@@ -268,7 +268,7 @@ bool SimpleEditorProgram::OnWindowResize(unsigned int width, unsigned int height
 	rc.size.x = width;
 	rc.size.y = height;
 
-	Screen = SimpleGeometry(rc);
+	Viewport = SimpleGeometry(rc);
 
 	CalculateSafeDrawArea();
 	SimpleRenderSDL::ResizeScreen(width, height, WindowHandle);
@@ -285,8 +285,8 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int mouseX, int mouseY, WP
 	mouseY -= safeClientRect.top;
 
 	// Change mouse co-ordinates to current world co-ordinates
-	const int worldX = mouseX - scrollX;
-	const int worldY = mouseY - scrollY;
+	const int worldX = mouseX + scrollX;
+	const int worldY = mouseY + scrollY;
 
 	// Start any left-button drag regardless of edit mode
 	if (message == WM_LBUTTONDOWN || message == WM_MBUTTONDOWN)
@@ -506,8 +506,8 @@ bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 		tdY = mouseY - dragStartY;
 	}
 
-	const int worldX = mouseX - scrollX;
-	const int worldY = mouseY - scrollY;
+	const int worldX = mouseX + scrollX;
+	const int worldY = mouseY + scrollY;
 
 	sprintf_s(mouse_geo_info_buf, 1024, "MX:%i MY:%i WORLDX:%i WORLDY:%i", mouseX, mouseY, worldX, worldY);
 
@@ -1133,7 +1133,7 @@ void SimpleEditorProgram::DrawScene()
 
 	// Set scroll amount
 	D2D1_POINT_2L scroll = snapToGrid(scrollX, scrollY);
-	Screen.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
+	Viewport.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
 #if 0
 	// Draw the landscape objects
 	for (auto it = worldObjects.begin(); it != worldObjects.end(); it++)
@@ -1177,7 +1177,7 @@ void SimpleEditorProgram::DrawScene()
 
 	// Draw the grid if needed
 	SetBrush(Colour::SlateGray);
-	Screen.SetTransform(glm::mat4(1.0f));
+	Viewport.SetTransform(glm::mat4(1.0f));
 
 	if (useGrid)
 	{
@@ -1192,7 +1192,7 @@ void SimpleEditorProgram::DrawScene()
 	// Draw geometry that is currently being created
 	if (createBox.left != -1)
 	{
-		Screen.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
+		Viewport.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
 		SetBrush(surfaces[(int)createPlatform.def.surface].tile);
 		//createPlatform.geom.Fill();
 		FillGeom(createPlatform.geom);
@@ -1227,7 +1227,7 @@ void SimpleEditorProgram::DrawScene()
 	// Draw bounding box of currently selected item
 	SetBrush(Colour::White);
 
-	Screen.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
+	Viewport.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
 
 	// (geometry)
 	if (selectedGeom)
@@ -1246,7 +1246,7 @@ void SimpleEditorProgram::DrawScene()
 	}
 
 	// Instructions
-	Screen.SetTransform(glm::mat4(1.0f));
+	Viewport.SetTransform(glm::mat4(1.0f));
 
 	SetBrush(Colour::White);
 	SetTextFormat(MakeTextFormat(L"Verdana", 14.0f));

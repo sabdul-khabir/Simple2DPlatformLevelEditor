@@ -107,7 +107,7 @@ class SimpleEditorProgram : public SimpleRenderSDL
 	int ResolutionX;
 	int ResolutionY;
 	//Limit
-	SimpleGeometry Screen;
+
 	void CalculateSafeDrawArea(void);
 	char draw_str_buf[1024];
 	char mouse_geo_info_buf[1024];

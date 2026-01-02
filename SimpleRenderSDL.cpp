@@ -79,6 +79,9 @@ bool  SimpleRenderSDL::ResizeScreen(int w, int h, HWND vWind)
 	svWidth = w;
 	svHeight = h;
 
+	Viewport.SetSize(w, h);
+
+
 	TRACE("SimpleRenderSDL::ResizeScreen() SUCCESS!!! W:%i H:%i", w, h);
 
 	return true;
@@ -172,27 +175,38 @@ void SimpleRenderSDL::Copy2(HDC hdcDest, int x, int y)
 
 void SimpleRenderSDL::Line(int x1, int y1, int x2, int y2, int r, int g, int b, int a)
 {
-	lineRGBA(screen, x1, y1, x2, y2, r, g, b, a);
+	//Respect the viewport transformation
+	auto offset = Viewport.GetTranslation();
+
+	lineRGBA(screen, x1- offset.x, y1-offset.y, x2- offset.x, y2-offset.y, r, g, b, a);
 }
 
 void SimpleRenderSDL::String(int x, int y, const char* str, int r, int g, int b, int a)
 {
-	stringRGBA(screen, x, y, str, r, g, b, a);
+	//Respect the viewport transformation
+	auto offset = Viewport.GetTranslation();
+
+	stringRGBA(screen, x-offset.x, y-offset.y, str, r, g, b, a);
 }
 
 void SimpleRenderSDL::Circle(int x1, int y1, int radius, int r, int g, int b, int a)
 {
-	circleRGBA(screen, x1, y1, radius, r, g, b, a);
+	//Respect the viewport transformation
+	auto offset = Viewport.GetTranslation();
+
+	circleRGBA(screen, x1-offset.x, y1-offset.y, radius, r, g, b, a);
 }
 
 void SimpleRenderSDL::Rectangle(int x1, int y1, int x2, int y2, int r, int g, int b, int a)
 {
-	rectangleRGBA(screen, x1, y1, x2, y2, r, g, b, a);
+	//Respect the viewport transformation
+	auto offset = Viewport.GetTranslation();
+
+	rectangleRGBA(screen, x1-offset.x, y1-offset.y, x2-offset.x, y2-offset.y, r, g, b, a);
 }
 
 void SimpleRenderSDL::Clear(int r, int g, int b, int a)
 {
-
 	boxRGBA(screen, 0, 0, screen->w, screen->h, r, g, b, a);
 }
 
@@ -212,13 +226,16 @@ void SimpleRenderSDL::DrawRectangle(int left, int top, int right, int bottom)
 #define GetAValue(rgb)      (LOBYTE((rgb)>>24))
 void SimpleRenderSDL::FillRoundedRectangleWH(int left, int top, int width, int height, int rx, int ry)
 {
+	//Respect the viewport transformation
+	auto offset = Viewport.GetTranslation();
+
 	const COLORREF cref = GetColourRGB(currentBrush.GetColor());
 	SDL_Color col;
 	col.r = GetRValue(cref);
 	col.g = GetGValue(cref);
 	col.b = GetBValue(cref);
 	col.unused = 255;
-	roundedRectangleRGBA(screen, left, top, left + width, top + height, rx, col.r, col.g, col.b, col.unused);
+	roundedRectangleRGBA(screen, left- offset.x, top-offset.y, left + width- offset.x, top + height-offset.y, rx, col.r, col.g, col.b, col.unused);
 }
 
 void SimpleRenderSDL::LineWH(int left, int top, int right, int bottom, float thickness)
@@ -245,9 +262,12 @@ void SimpleRenderSDL::DrawRectangleWH(int left, int top, int width, int height)
 
 void SimpleRenderSDL::Blt(SDL_Surface* s, int x, int y)
 {
+	//Respect the viewport transformation
+	auto offset = Viewport.GetTranslation();
+
 	SDL_Rect dst;
-	dst.x = x;
-	dst.y = y;
+	dst.x = x - offset.x;
+	dst.y = y - offset.y;
 	dst.w = s->w;
 	dst.h = s->h;
 
@@ -263,19 +283,28 @@ void SimpleRenderSDL::Blt(SDL_Surface* s, int x, int y)
 	SetBrush(Colour::Yellow);
 	DrawRectangleWH(x, y, s->w, s->h);
 }
-
+//For rectangle shapes only, doesn't work for freeform currently
 void SimpleRenderSDL::FillGeom(SimpleGeometry geo)
 {
 	//fill using current brushd
 	SDL_Rect rc;
 
-	geo.GetBounds();
-	if (currentBrush.GetType() == BrushType::Color)
+	//Respect the viewport transformation
+	auto offset = Viewport.GetTranslation();
+
+	auto bound = geo.GetBounds();
+	rc.x = bound.left - offset.x;
+	rc.y = bound.top - offset.y;
+	rc.w = bound.left - bound.right;
+	rc.h = bound.top - bound.bottom;
+
+	//if (currentBrush.GetType() == BrushType::Color)
 	{
 		auto col = GetColourRGB(currentBrush.GetColor());
 		SDL_FillRect(screen, &rc, col);
 	}
-	else if(currentBrush.GetType() == BrushType::Image)
+//	else 
+		if(currentBrush.GetType() == BrushType::Image)
 	{
 		auto img = currentBrush.GetImage();
 	}
