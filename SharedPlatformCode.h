@@ -10,6 +10,7 @@
 #include "SimpleRender.h"
 #include "SimpleAnimation.h"
 #include <map>
+#include <vector>
 
 // Surface types
 const int SurfaceTypes = 5;
@@ -45,6 +46,7 @@ typedef enum {
 	MT_Cosine = 2,
 	MT_Sine = 3
 } MovementType;
+
 
 // This structure allows us to quickly define the layout of each landscape object
 typedef struct _GeometryDefinition {
@@ -86,6 +88,9 @@ typedef struct _GeometryDefinition {
 	double moveCropLowerX, moveCropLowerY;
 	double moveCropUpperX, moveCropUpperY;
 	SimpleAnimation::CycleType moveCycleTypeX, moveCycleTypeY;
+	std::vector<DefPointF> in_points;//initial points around the origin before any translation,skewing,scaling,rotation
+	std::vector<DefPoint> out_points;//final world position
+
 	void Reset(void)
 	{
 		width = height = 0;
@@ -121,8 +126,8 @@ public:
 	SharedTools() {}
 
 	// Create Direct2D geometry from GeometryDefinition description
-	SimpleGeometry CreateGeometry(GeometryDefinition &obj);
-	SimpleGeometry MakeRectangleGeometry(int width, int height);
+	SimpleGeometry CreateGeometry(const GeometryDefinition &obj);
+	SimpleGeometry MakeRectangleGeometry(int x, int y, int width, int height);
 };
 
 #endif

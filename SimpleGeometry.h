@@ -8,6 +8,8 @@
 #include "olcUTIL_Geometry2D.h"
 #include <windows.h>
 #include "SimpleColour.h"
+#include <vector>
+//#include "SharedPlatformCode.h"
 
 // Relative drawing start co-ordinates
 enum GeometryDrawStart { Default, TopLeft, Center, Assigned };
@@ -18,6 +20,17 @@ enum GeometryTransformPoint
 	PointCenter, PointTopLeft, PointTopRight, PointBottomLeft, PointBottomRight
 };
 
+typedef struct _DefPointF
+{
+	float x;
+	float y;
+}DefPointF;
+
+typedef struct _DefPoint
+{
+	int x;
+	int y;
+}DefPoint;
 
 class SimpleGeometry
 {
@@ -47,6 +60,9 @@ private:
 	olc::utils::geom2d::rect<float> geo;
 	glm::mat4 transform;
 
+	struct D2D_RECT_F GetBoundsInternal(void);
+public:
+
 	glm::vec3 GetTransformPoint(const GeometryTransformPoint point);
 
 public:
@@ -60,13 +76,14 @@ public:
 		defaultStrokeWidth(1.0f),
 		relativeDrawPos(Default){}
 
+	void SetDebugGeo(float x, float y, float w, float h);
 	void SetSize(float w, float h);
 	void SetTransform(glm::mat4);
 	glm::mat4 Scale(float x, float y, GeometryTransformPoint point);
 	glm::mat4 Skew(float x, float y, GeometryTransformPoint point);
 	glm::mat4 Rotate(float angle, GeometryTransformPoint point);
 	glm::mat4 Move(int x, int y);
-
+	glm::mat4 Identity(void){return glm::mat4(1.0f);}
 
 	// Make sure tiles render aligned to geometry shape
 	void SetAutoAdjustBrushTransform(bool auto_adjust);
@@ -77,4 +94,5 @@ public:
 
 	bool ContainsPoint(int x, int y);
 	void Fill(HDC);
+	std::vector< DefPointF> UpdatePoints(void);
 };

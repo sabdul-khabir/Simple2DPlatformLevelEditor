@@ -27,6 +27,8 @@ void SimpleEditorProgram::Init(HWND hWnd, HINSTANCE hInst)
 	memset(debug_info_buf, 0, 1024);
 	draw_debug_text = true;
 
+	DebugLoop(0);
+
 	Invalidate();
 }
 
@@ -321,7 +323,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int mouseX, int mouseY, WP
 				selectedGeom->def.topLeftY += g.y - static_cast<int>(b.top);
 
 				selectedGeom->geom = sharedTools.CreateGeometry(selectedGeom->def);
-				TRACE("UPDATED GEO OF SELECTED ITEM - FINISHED DRAG");
+				TRACE("UPDATED GEO OF SELECTED ITEM - FINISHED DRAG - TODO: POSITION NOT SET!!");
 				sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT UPDATED MX:%i MY:%i WORLDX:%i WORLDY:%i OBJX:%i OBJY:%i TYPE:%s", mouseX, mouseY, worldX, worldY, g.x, g.y, surfaceTypeToString(selectedGeom->def.surface));
 			}
 
@@ -335,7 +337,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int mouseX, int mouseY, WP
 		// Don't undo selection if we are still in the bounding box of the selected object
 		if (selectedGeom)
 		{
-			TRACE("GEO ALREADY SELECTED");
+			TRACE("GEO ALREADY SELECTED - TODO: PROBABLY DOES NOT WORK");
 			D2D1_RECT_F b = { 0,0,0,0 };// = selectedGeom->geom.GetBounds(); todo
 			if (b.left <= worldX && b.right >= worldX && b.top <= worldY && b.bottom >= worldY)
 				return true;
@@ -343,7 +345,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int mouseX, int mouseY, WP
 
 		// No selection
 		selectedPlayer = false;
-		SelectGeometry(worldObjects.end());
+		SelectGeometry(worldObjects.end());//Resets selectedGeom
 
 		// See if we have selected the player
 		if (worldX >= playerStartX && worldX < playerStartX + playerW && worldY >= playerStartY && worldY < playerStartY + playerH)
@@ -417,9 +419,9 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int mouseX, int mouseY, WP
 		cp.shape = GT_Rectangle;
 
 		createPlatform.geom = sharedTools.CreateGeometry(cp);/// createPlatform.def);
-		createPlatform.geom.GetBounds();//test
+		auto testBoundsResult = createPlatform.geom.GetBounds();//test
 
-
+		TRACE("CREATING NEW GEO: X:%i (BOUNDSX:%f) Y:%i (BOUNDSY:%f) RIGHT:%i (BOUNDSRIGHT:%f) BOTTOM:%i (BOUNDSBOTTOM:%f)", g.x, testBoundsResult.left, g.y, testBoundsResult.top, (g.x + cp.width), testBoundsResult.right, (createBox.bottom), testBoundsResult.bottom);
 
 		sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT CREATING MX:%i MY:%i WORLDX:%i WORLDY:%i SNAPX:%i SNAPY:%i W:%i H:%i TYPE:%s", mouseX, mouseY, worldX, worldY, g.x, g.y, cp.width, cp.height, surfaceTypeToString(createGeomType));
 		TRACE("CREATED NEW PLATFORM GEO - ON MOUSE DOWN %s", mouse_geo_info_buf);
@@ -442,7 +444,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int mouseX, int mouseY, WP
 		// Make selection
 		SelectGeometry(worldObjects.end() - 1);
 
-		TRACE("STOP CREATE GO");
+		TRACE("STOP CREATING GEOMETRY PLATFORM - NOW IT IS SELECTED");
 		sprintf_s(mouse_geo_info_buf, 1024, "WORLD OBJECT CREATED MX:%i MY:%i WORLDX:%i WORLDY:%i SNAPX:%i SNAPY:%i W:%i H:%i TYPE:%s", mouseX, mouseY, worldX, worldY, createPlatform.def.topLeftX, createPlatform.def.topLeftY, createPlatform.def.width, createPlatform.def.height, surfaceTypeToString(createPlatform.def.surface));
 		Invalidate();
 		return true;
@@ -512,10 +514,12 @@ bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 	sprintf_s(mouse_geo_info_buf, 1024, "MX:%i MY:%i WORLDX:%i WORLDY:%i", mouseX, mouseY, worldX, worldY);
 
 	bool processed = false;
+	const bool isLeftMouseDown = (flags & MK_LBUTTON);
+	const bool isMiddleMouseDown = (flags & MK_MBUTTON);
+	const bool isRightMouseDown = (flags & MK_RBUTTON);
 
 	// Move the player
-	if ((((flags & MK_LBUTTON) && selMode == SM_Move) || (flags & MK_MBUTTON))
-		&& editMode == EM_Select && selectedPlayer && dragPrevX != -1)
+	if (((isLeftMouseDown && selMode == SM_Move) || isMiddleMouseDown) && editMode == EM_Select && selectedPlayer && dragPrevX != -1)
 	{
 		D2D1_POINT_2L g = snapToGrid(worldX - playerW / 2, worldY - playerH / 2);
 
@@ -526,8 +530,7 @@ bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 	}
 
 	// Move a piece of geometry
-	if ((((flags & MK_LBUTTON) && selMode == SM_Move) || (flags & MK_MBUTTON))
-		&& editMode == EM_Select && selectedGeom && dragPrevX != -1)
+	if (((isLeftMouseDown && selMode == SM_Move) || isMiddleMouseDown) && editMode == EM_Select && selectedGeom && dragPrevX != -1)
 	{
 		D2D1_POINT_2L undo = snapToGrid(dragStartX - dragPrevX, dragStartY - dragPrevY);
 		D2D1_POINT_2L update = snapToGrid(tdX, tdY);
@@ -548,7 +551,7 @@ bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 	}
 
 	// Scale a piece of geometry
-	if ((flags & MK_LBUTTON) && editMode == EM_Select && selMode == SM_Scale && selectedGeom && dragPrevX != -1)
+	if (isLeftMouseDown && editMode == EM_Select && selMode == SM_Scale && selectedGeom && dragPrevX != -1)
 	{
 		if (constraints[(int)selectedGeom->def.surface].allowScale)
 		{
@@ -572,7 +575,7 @@ bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 	}
 
 	// Rotate a piece of geometry
-	if ((flags & MK_LBUTTON) && editMode == EM_Select && selMode == SM_Rotate && selectedGeom && dragPrevX != -1)
+	if (isLeftMouseDown && editMode == EM_Select && selMode == SM_Rotate && selectedGeom && dragPrevX != -1)
 	{
 		if (constraints[(int)selectedGeom->def.surface].allowRotate)
 		{
@@ -586,7 +589,7 @@ bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 	}
 
 	// Skew a piece of geometry
-	if ((flags & MK_LBUTTON) && editMode == EM_Select && selMode == SM_Skew && selectedGeom && dragPrevX != -1)
+	if (isLeftMouseDown && editMode == EM_Select && selMode == SM_Skew && selectedGeom && dragPrevX != -1)
 	{
 		if (constraints[(int)selectedGeom->def.surface].allowSkew)
 		{
@@ -602,11 +605,13 @@ bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 	}
 
 	// Continue drag operation to create rectangular geometry
-	if ((flags & MK_LBUTTON) && editMode == EM_NewGeom && createBox.left != -1)
+	if (isLeftMouseDown && editMode == EM_NewGeom && createBox.left != -1)
 	{
 		D2D1_POINT_2L g = snapToGrid(worldX, worldY);
 
-		// Update width and height
+		// NOTE: Only the right and bottom values change, the top/left stays where the user clicked
+		// 
+		// Update width and height. The width and height are not updated unless the distance is greater than the step distance
 		if (g.x > createBox.left)
 			createBox.right = static_cast<LONG>((g.x - createBox.left) / constraints[(int)createGeomType].scaleX) + createBox.left;
 
@@ -614,10 +619,12 @@ bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 			createBox.bottom = static_cast<LONG>((g.y - createBox.top) / constraints[(int)createGeomType].scaleY) + createBox.top;
 
 
+		// Enforce min and max sizes
 		// Clamp width and height to minimum and maximum dimensions
 		createBox.right = std::min(std::max(createBox.right - createBox.left, (long)constraints[(int)createGeomType].stepX), (long)constraints[(int)createGeomType].maxX) + createBox.left;
 		createBox.bottom = std::min(std::max(createBox.bottom - createBox.top, (long)constraints[(int)createGeomType].stepY), (long)constraints[(int)createGeomType].maxY) + createBox.top;
 
+		// Enforce step size
 		// Round width and height to minimum step increment
 		createBox.right -= (createBox.right - createBox.left) % constraints[(int)createGeomType].stepX;
 		createBox.bottom -= (createBox.bottom - createBox.top) % constraints[(int)createGeomType].stepY;
@@ -635,7 +642,7 @@ bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 	}
 
 	// Pan around game world if dragging with RMB
-	if ((flags & MK_RBUTTON) && panning)
+	if (isRightMouseDown && panning)
 	{
 		scrollX += dX * 2;
 		scrollY += dY * 2;
@@ -1283,6 +1290,8 @@ void SimpleEditorProgram::DrawScene()
 	}
 	// Update window title
 	UpdateWindowTitle();
+
+	DebugLoop(2);
 }
 
 void SimpleEditorProgram::Invalidate(void)
@@ -1337,6 +1346,73 @@ void SimpleEditorProgram::SetWindowTitle(const char* title)
 void SimpleEditorProgram::SetWindowName(const TCHAR* name)
 {
 	this->WindowName = (TCHAR*)name;
+}
+//SimpleGeometry  sg;
+GeometryDefinition debugDef;
+SimpleGeometry debugGeoFromDef;
+void SimpleEditorProgram::DebugLoop(int state)
+{
+	if (state == 0)
+	{
+		//Initialize
+
+				// Create default platform definition
+		GeometryDefinition& cp = debugDef;
+		memset(&cp, 0, sizeof(GeometryDefinition));
+
+		cp.surface = SurfaceType::Normal;
+		cp.topLeftX = 100;
+		cp.topLeftY = 100;
+		cp.width = 200;
+		cp.height = 100;
+		cp.moveCropUpperX = cp.moveCropUpperY = 1.0f;
+		cp.moveCycleTypeX = cp.moveCycleTypeY = SimpleAnimation::Repeat;
+		cp.moveIntervalX = cp.moveIntervalY = 1000;
+		cp.moveFuncX = cp.moveFuncY = MT_Linear;
+		cp.rotPoint = cp.skewPoint = cp.scalePoint = PointTopLeft;
+		cp.scalePoint = PointTopLeft;
+		cp.scaleX = .25f;
+		cp.scaleY =.25f;
+		cp.shape = GT_Rectangle;
+
+		cp.skewAngleX = .3f;
+		debugGeoFromDef = sharedTools.CreateGeometry(cp);/// createPlatform.def);
+		//sg.SetDebugGeo(100, 100, 200, 100);
+	}
+	else if (state == 1)
+	{
+		//Update
+		GeometryDefinition& cp = debugDef;
+		cp.rotAngle += 1;
+		debugGeoFromDef = sharedTools.CreateGeometry(cp);/// createPlatform.def);
+		Invalidate();
+	}
+	else if (state == 2)
+	{
+		// Draw bounding box
+		SetBrush(Colour::Yellow);
+		DrawRectangleWH(debugDef.topLeftX, debugDef.topLeftY,
+			static_cast<int>(debugDef.width * debugDef.scaleX),
+			static_cast<int>(debugDef.height * debugDef.scaleY));
+
+		//Draw
+		auto resPoints = debugGeoFromDef.UpdatePoints();
+		Circle(resPoints[0].x, resPoints[0].y, 10, 255, 255, 255, 255);
+		Circle(resPoints[1].x, resPoints[1].y, 10, 0, 255, 255, 255);
+		Circle(resPoints[2].x, resPoints[2].y, 10, 255, 0, 255, 255);
+		Circle(resPoints[3].x, resPoints[3].y, 10, 255, 255, 0, 255);
+
+		//top
+		Line(resPoints[0].x, resPoints[0].y, resPoints[1].x, resPoints[1].y, 0, 0, 255);
+		//right
+		Line(resPoints[1].x, resPoints[1].y, resPoints[2].x, resPoints[2].y, 0, 0, 255);
+		//bottom
+		Line(resPoints[2].x, resPoints[2].y, resPoints[3].x, resPoints[3].y, 0, 0, 255);
+		//left
+		Line(resPoints[3].x, resPoints[3].y, resPoints[0].x, resPoints[0].y, 0, 0, 255);
+
+		TRACE("P0: %f %f", resPoints[0].x, resPoints[0].y);
+	}
 }
 // Application entry point
 void Simple2DStart()

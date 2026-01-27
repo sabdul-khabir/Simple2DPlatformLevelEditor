@@ -1,7 +1,10 @@
 #include "SimpleGeometry.h"
 #include <D2DBaseTypes.h>
 #include <glm/gtx/transform2.hpp> //shear
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 #include "olcUTIL_Geometry2D.h"
+#include "herrors.h"
 
 void SimpleGeometry::SetTransform(glm::mat4 t)
 {
@@ -13,36 +16,97 @@ glm::vec3 SimpleGeometry::GetTransformPoint(const GeometryTransformPoint point)
 	auto ident = glm::mat4(1.0);
 	D2D1_RECT_F bounds = GetBounds(ident);
 	glm::vec3 pivot_point = glm::vec3(0.0f);
+	const float geo_width = (bounds.right - bounds.left);
+	const float geo_height = (bounds.bottom - bounds.top);
 
 	switch (point) {
 
 	case PointTopLeft:
-		pivot_point.x = bounds.left; 
-		pivot_point.y = bounds.top;
+		pivot_point.x = 0;
+		pivot_point.y = 0;
 		break;
 
 	case PointTopRight:
-		pivot_point.x = bounds.right; 
-		pivot_point.y = bounds.top;
+		pivot_point.x = geo_width;
+		pivot_point.y = 0;
 		break;
 
 	case PointBottomLeft:
-		pivot_point.x = bounds.left; 
-		pivot_point.y = bounds.bottom;
+		pivot_point.x = 0;
+		pivot_point.y = geo_height;
 		break;
 
 	case PointBottomRight:
-		pivot_point.x = bounds.right; 
-		pivot_point.y = bounds.bottom;
+		pivot_point.x = geo_width;
+		pivot_point.y = geo_height;
 		break;
 
 	case PointCenter:
-		pivot_point.x = (bounds.right - bounds.left) / 2 + bounds.left;
-		pivot_point.y = (bounds.bottom - bounds.top) / 2 + bounds.top;
+		pivot_point.x = geo_width / 2;
+		pivot_point.y = geo_height / 2;
 		break;
 
 	}
 
+	switch (point) {
+
+	case PointTopLeft://1
+		pivot_point.x = 0;
+		pivot_point.y = 0;
+		break;
+
+	case PointTopRight:
+		pivot_point.x = geo_width;
+		pivot_point.y = 0;
+		break;
+
+	case PointBottomLeft:
+		pivot_point.x = 0;
+		pivot_point.y = geo_height;
+		break;
+
+	case PointBottomRight://1
+		pivot_point.x = geo_width;
+		pivot_point.y = geo_height;
+		break;
+
+	case PointCenter:
+		pivot_point.x = geo_width / 2;
+		pivot_point.y = geo_height / 2;
+		break;
+
+	}
+	const float geo_width_h = geo_width / 2.0f;
+	const float geo_height_h = geo_height / 2.0f;
+
+	switch (point) {
+
+	case PointTopLeft://1
+		pivot_point.x = 0;
+		pivot_point.y = 0;
+		break;
+
+	case PointTopRight:
+		pivot_point.x = geo_width;
+		pivot_point.y = 0;
+		break;
+
+	case PointBottomLeft:
+		pivot_point.x = 0;
+		pivot_point.y = geo_height;
+		break;
+
+	case PointBottomRight://1
+		pivot_point.x = geo_width;
+		pivot_point.y = geo_height;
+		break;
+
+	case PointCenter:
+		pivot_point.x = geo_width_h;
+		pivot_point.y = geo_height_h;
+		break;
+
+	}
 	return pivot_point;
 }
 
@@ -65,7 +129,7 @@ glm::mat4 SimpleGeometry::Skew(float angleX, float angleY, GeometryTransformPoin
 {
 	const D2D1_RECT_F bounds = GetBounds();
 	const glm::vec3 pivot_point = GetTransformPoint(point);
-	
+
 	//return D2D1::Matrix3x2F::Skew(angleX, angleY, tp);
 	glm::mat4 model = this->transform;
 	model = glm::translate(model, pivot_point);
@@ -118,7 +182,7 @@ olc::utils::geom2d::rect<float> SimpleGeometry::GetBounds2(glm::mat4 mat)
 
 	glm::mat4 res = transform * mat;
 
-	glm::vec4 my_4d_vector(glm::vec3(transform[3]) );
+	glm::vec4 my_4d_vector(glm::vec3(transform[3]));
 
 	glm::vec4 transformedPoint = glm::vec4(1.0);// = res * my_4d_vector;
 	//glm::vec4 transformedPoint = my_4d_vector * res;
@@ -126,8 +190,8 @@ olc::utils::geom2d::rect<float> SimpleGeometry::GetBounds2(glm::mat4 mat)
 	olc::utils::geom2d::rect<float> b;
 	b.pos.x = transformedPoint.x;
 	b.pos.y = transformedPoint.y;
-	b.size.x = 0;//todo
-	b.size.y = 0;//todo
+	b.size.x = geo.size.x;//todo
+	b.size.y = geo.size.y;//todo
 
 	return b;
 }
@@ -153,12 +217,71 @@ struct D2D_RECT_F SimpleGeometry::GetBounds(glm::mat4 mat)
 	//glm::vec4 transformedPoint = my_4d_vector * res;
 
 	D2D_RECT_F b;
-	b.left = transformedPoint.x;
-	b.top = transformedPoint.y;
-	b.right = 0;//todo
-	b.bottom = 0;//todo
+	b.left = geo.pos.x;// transformedPoint.x;
+	b.top = geo.pos.y;// transformedPoint.y;
+	b.right = geo.size.x + geo.pos.x;
+	b.bottom = geo.size.y + geo.pos.y;
+	TRACE("GetBounds() - x1:%f y1:%f x2:%f y2:%f", b.left, b.top, b.right, b.bottom);
+	return b;
+}
+
+struct D2D_RECT_F SimpleGeometry::GetBoundsInternal(void)
+{
+	// Get world points
+	auto points = UpdatePoints();
+
+	float minx = FLT_MAX;
+	float maxx = FLT_MIN;
+	float miny = FLT_MAX;
+	float maxy = FLT_MIN;
+
+	for (DefPointF p : points)
+	{
+		if (p.x < minx) minx = p.x;
+		if (p.y < miny) miny = p.y;
+		if (p.x >= maxx) maxx = p.x;
+		if (p.y >= maxy) maxy = p.y;
+	}
+
+	D2D_RECT_F b;
+
+	b.left = minx;
+	b.top = miny;
+	b.right = maxx;
+	b.bottom = maxy;
 
 	return b;
+}
+
+std::vector< DefPointF> SimpleGeometry::UpdatePoints(void)
+{
+	std::vector<DefPointF> outP;
+	std::vector<DefPointF> inP;
+	//const DefPointF p0{ geo.pos.x, geo.pos.y };
+	//const DefPointF p1{ geo.pos.x + geo.size.x, geo.pos.y };
+	//const DefPointF p2{ geo.pos.x + geo.size.x, geo.pos.y + geo.size.y };
+	//const DefPointF p3{ geo.pos.x, geo.pos.y + geo.size.y };
+	const float halfW = geo.size.x / 2.0f;
+	const float halfH = geo.size.y / 2.0f;
+	//const DefPointF p0{ -halfW, -halfH };
+	//const DefPointF p1{ halfW, -halfH };
+	//const DefPointF p2{ halfW, halfH };
+	//const DefPointF p3{ -halfW, halfH };
+
+	const DefPointF p0{ 0, 0 };
+	const DefPointF p1{ geo.size.x, 0 };
+	const DefPointF p2{ geo.size.x, geo.size.y };
+	const DefPointF p3{ 0, geo.size.y };
+	inP.push_back(p0); inP.push_back(p1); inP.push_back(p2); inP.push_back(p3);
+
+	for (const DefPointF& p : inP) {
+		const glm::vec4 in4(p.x, p.y, 0.0f, 1.0f);
+
+		const glm::vec4 transformedPoint = transform * in4;
+		outP.push_back(DefPointF({ transformedPoint.x, transformedPoint.y }));
+	}
+
+	return outP;
 }
 
 bool SimpleGeometry::ContainsPoint(int x, int y)
@@ -184,8 +307,14 @@ glm::vec3 SimpleGeometry::GetTranslation(void)
 
 void SimpleGeometry::SetSize(float w, float h)
 {
-	geo.pos.x = 0.0f;
-	geo.pos.y = 0.0f;
+	geo.size.x = w;
+	geo.size.y = h;
+}
+
+void SimpleGeometry::SetDebugGeo(float x, float y, float w, float h)
+{
+	geo.pos.x = x;
+	geo.pos.y = y;
 	geo.size.x = w;
 	geo.size.y = h;
 }

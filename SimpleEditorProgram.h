@@ -132,6 +132,7 @@ public:
 	bool OnWindowResize(unsigned int width, unsigned int height, bool finishedResize);
 	bool OnPaint(HDC hdc);
 	bool Notify(LPNMHDR pNMHDR);
+	void DebugLoop(int state);
 
 	// Shared code base
 	SharedTools sharedTools;

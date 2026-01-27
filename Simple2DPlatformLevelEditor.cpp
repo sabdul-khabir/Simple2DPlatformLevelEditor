@@ -47,13 +47,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_SIMPLE2DPLATFORMLEVELEDITOR));
 
-    MSG msg;
+    MSG msg = { 0 };
     gSimpleEditor.SetWindowName(L"SimplePlatformer Level Editor by Katy Coe");
     gSimpleEditor.SetBackgroundColour(Colour::Black);
     gSimpleEditor.SetResizableWindow(false);
     //gSimpleEditor.SetupResources();
 
     // Main message loop:
+#if 0
     while (GetMessage(&msg, nullptr, 0, 0))
     {
         if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
@@ -61,8 +62,24 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
-    }
 
+        gSimpleEditor.DebugLoop(1);
+    }
+#endif
+    while (WM_QUIT != msg.message)
+    {
+       // Process all pending Windows messages using PeekMessage
+       if (::PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
+       {
+          ::TranslateMessage(&msg); // Translate virtual-key messages into character messages
+          ::DispatchMessage(&msg);   // Dispatch the message to the window procedure (WndProc)
+       }
+       else
+       {
+          // Execute the main game logic when the message queue is empty
+          gSimpleEditor.DebugLoop(1);
+       }
+    }
     CloseDebugFile();
 
     return (int) msg.wParam;
