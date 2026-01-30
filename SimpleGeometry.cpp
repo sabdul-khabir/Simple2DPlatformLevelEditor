@@ -18,7 +18,8 @@ glm::vec3 SimpleGeometry::GetTransformPoint(const GeometryTransformPoint point)
 	glm::vec3 pivot_point = glm::vec3(0.0f);
 	const float geo_width = (bounds.right - bounds.left);
 	const float geo_height = (bounds.bottom - bounds.top);
-
+	//const float geo_width = std::max(0.0f, bounds.right - bounds.left);
+	//const float geo_height = std::max(0.0f, bounds.bottom - bounds.top);
 	switch (point) {
 
 	case PointTopLeft:
@@ -198,6 +199,7 @@ olc::utils::geom2d::rect<float> SimpleGeometry::GetBounds2(glm::mat4 mat)
 
 struct D2D_RECT_F SimpleGeometry::GetBounds(glm::mat4 mat)
 {
+#if 1
 	//ID2D1Geometry& geom = *static_cast<ID2D1Geometry*>(resource.get());
 
 	//D2D1_MATRIX_3X2_F wt;
@@ -223,6 +225,52 @@ struct D2D_RECT_F SimpleGeometry::GetBounds(glm::mat4 mat)
 	b.bottom = geo.size.y + geo.pos.y;
 	TRACE("GetBounds() - x1:%f y1:%f x2:%f y2:%f", b.left, b.top, b.right, b.bottom);
 	return b;
+#else
+		// Combine object transform with caller-supplied matrix
+	const glm::mat4 combined = transform * mat;
+
+	// Local corners of the geometry (clockwise)
+	const glm::vec4 corners[4] = {
+		glm::vec4(geo.pos.x,                  geo.pos.y,                   0.0f, 1.0f),
+		glm::vec4(geo.pos.x + geo.size.x,    geo.pos.y,                   0.0f, 1.0f),
+		glm::vec4(geo.pos.x + geo.size.x,    geo.pos.y + geo.size.y,      0.0f, 1.0f),
+		glm::vec4(geo.pos.x,                  geo.pos.y + geo.size.y,     0.0f, 1.0f)
+	};
+
+	// Init bounds
+	float minx = FLT_MAX;
+	float miny = FLT_MAX;
+	float maxx = -FLT_MAX;
+	float maxy = -FLT_MAX;
+
+	// Transform each corner and extend AABB
+	for (const auto &c : corners)
+	{
+		const glm::vec4 w = combined * c;
+		if (w.x < minx) minx = w.x;
+		if (w.x > maxx) maxx = w.x;
+		if (w.y < miny) miny = w.y;
+		if (w.y > maxy) maxy = w.y;
+	}
+
+	// If geometry is degenerate (size 0) fall back to geo pos
+	if (minx == FLT_MAX || miny == FLT_MAX || maxx == -FLT_MAX || maxy == -FLT_MAX)
+	{
+		minx = geo.pos.x;
+		miny = geo.pos.y;
+		maxx = geo.pos.x + geo.size.x;
+		maxy = geo.pos.y + geo.size.y;
+	}
+
+	D2D_RECT_F b;
+	b.left = minx;
+	b.top = miny;
+	b.right = maxx;
+	b.bottom = maxy;
+
+	TRACE("GetBounds() - left:%f top:%f right:%f bottom:%f", b.left, b.top, b.right, b.bottom);
+	return b;
+#endif
 }
 
 struct D2D_RECT_F SimpleGeometry::GetBoundsInternal(void)
@@ -255,6 +303,7 @@ struct D2D_RECT_F SimpleGeometry::GetBoundsInternal(void)
 
 std::vector< DefPointF> SimpleGeometry::UpdatePoints(void)
 {
+#if 1
 	std::vector<DefPointF> outP;
 	std::vector<DefPointF> inP;
 	//const DefPointF p0{ geo.pos.x, geo.pos.y };
@@ -282,6 +331,43 @@ std::vector< DefPointF> SimpleGeometry::UpdatePoints(void)
 	}
 
 	return outP;
+#else
+	std::vector<DefPointF> outP;
+	outP.reserve(4);
+	const glm::mat4* overrideTransform;
+	// Choose transform: if override provided, use it (replace); otherwise use the geometry's transform.
+	// Change this behavior to combine (transform * *overrideTransform) if you prefer the override to be applied on top.
+//	const glm::mat4 worldTransform = (overrideTransform != nullptr) ? *overrideTransform : transform;
+
+
+	// Degenerate geometry - return 4 identical points (optional early-out)
+	if (geo.size.x == 0.0f && geo.size.y == 0.0f) {
+		glm::vec4 v(geo.pos.x, geo.pos.y, 0.0f, 1.0f);
+		glm::vec4 w = transform * v;
+		outP.emplace_back(DefPointF{ w.x, w.y });
+		outP.emplace_back(DefPointF{ w.x, w.y });
+		outP.emplace_back(DefPointF{ w.x, w.y });
+		outP.emplace_back(DefPointF{ w.x, w.y });
+		return outP;
+	}
+
+	// Local corner coordinates (clockwise)
+	const std::array<glm::vec2, 4> corners = {
+		 glm::vec2(0.0f, 0.0f),
+		 glm::vec2(geo.size.x, 0.0f),
+		 glm::vec2(geo.size.x, geo.size.y),
+		 glm::vec2(0.0f, geo.size.y)
+	};
+
+	for (const auto& c : corners) {
+		// Construct local point including geo.pos, then transform to world space
+		glm::vec4 local(geo.pos.x + c.x, geo.pos.y + c.y, 0.0f, 1.0f);
+		glm::vec4 world = transform * local;
+		outP.emplace_back(DefPointF{ world.x, world.y });
+	}
+
+	return outP;
+#endif
 }
 
 bool SimpleGeometry::ContainsPoint(int x, int y)

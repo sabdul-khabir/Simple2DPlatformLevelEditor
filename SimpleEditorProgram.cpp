@@ -1142,10 +1142,25 @@ void SimpleEditorProgram::DrawScene()
 	D2D1_POINT_2L scroll = snapToGrid(scrollX, scrollY);
 	Viewport.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
 #if 0
+	// Compute view rectangle in world coordinates for simple culling
+	const int viewLeft = -scroll.x;
+	const int viewTop = -scroll.y;
+	const int viewRight = viewLeft + ResolutionX;
+	const int viewBottom = viewTop + ResolutionY;
 	// Draw the landscape objects
 	for (auto it = worldObjects.begin(); it != worldObjects.end(); it++)
 	{
 		D2D1_RECT_F bounds = { 0,0,0,0 };//todo = it->geom.GetBounds(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
+		const GeometryDefinition& d = it->def;
+
+		const int left = static_cast<int>(d.topLeftX);
+		const int top = static_cast<int>(d.topLeftY);
+		const int right = static_cast<int>(d.topLeftX + d.width * d.scaleX);
+		const int bottom = static_cast<int>(d.topLeftY + d.height * d.scaleY);
+
+		// Simple AABB cull in world space
+		if (right < viewLeft || left > viewRight || bottom < viewTop || top > viewBottom)
+			continue;
 
 		if (bounds.left < -scroll.x + ResolutionX && bounds.right >= -scroll.x
 			&& bounds.top < -scroll.y + ResolutionY && bounds.bottom >= -scroll.y)
@@ -1239,6 +1254,18 @@ void SimpleEditorProgram::DrawScene()
 	// (geometry)
 	if (selectedGeom)
 	{
+		/*
+				// Prefer geometry bounds if available; fall back to def extents
+		// NOTE: selectedGeom->geom.GetBounds(...) is TODO in original code, so use def values here.
+		const GeometryDefinition& sd = selectedGeom->def;
+		int left = static_cast<int>(sd.topLeftX);
+		int top = static_cast<int>(sd.topLeftY);
+		int right = static_cast<int>(sd.topLeftX + sd.width * sd.scaleX);
+		int bottom = static_cast<int>(sd.topLeftY + sd.height * sd.scaleY);
+
+		DrawRectangle(left, top, right, bottom);
+		DrawRectangle(left - 1, top - 1, right + 1, bottom + 1);
+		*/
 		D2D1_RECT_F b = { 0,0,0,0 };//TODO = selectedGeom->geom.GetBounds(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
 
 		DrawRectangle(static_cast<int>(b.left), static_cast<int>(b.top), static_cast<int>(b.right), static_cast<int>(b.bottom));
@@ -1348,8 +1375,8 @@ void SimpleEditorProgram::SetWindowName(const TCHAR* name)
 	this->WindowName = (TCHAR*)name;
 }
 //SimpleGeometry  sg;
-GeometryDefinition debugDef;
-SimpleGeometry debugGeoFromDef;
+GeometryDefinition debugGeoDef;
+SimpleGeometry debugSimpleGeoFromDef;
 void SimpleEditorProgram::DebugLoop(int state)
 {
 	if (state == 0)
@@ -1357,46 +1384,47 @@ void SimpleEditorProgram::DebugLoop(int state)
 		//Initialize
 
 				// Create default platform definition
-		GeometryDefinition& cp = debugDef;
-		memset(&cp, 0, sizeof(GeometryDefinition));
+		//GeometryDefinition& cp = debugGeoDef;
+		//memset(&cp, 0, sizeof(GeometryDefinition));
+		memset(&debugGeoDef, 0, sizeof(GeometryDefinition));
+		debugGeoDef.surface = SurfaceType::Normal;
+		debugGeoDef.topLeftX = 100;
+		debugGeoDef.topLeftY = 100;
+		debugGeoDef.width = 200;
+		debugGeoDef.height = 100;
+		debugGeoDef.moveCropUpperX = debugGeoDef.moveCropUpperY = 1.0f;
+		debugGeoDef.moveCycleTypeX = debugGeoDef.moveCycleTypeY = SimpleAnimation::Repeat;
+		debugGeoDef.moveIntervalX = debugGeoDef.moveIntervalY = 1000;
+		debugGeoDef.moveFuncX = debugGeoDef.moveFuncY = MT_Linear;
+		debugGeoDef.rotPoint = debugGeoDef.skewPoint = debugGeoDef.scalePoint = PointTopLeft;
+		debugGeoDef.scalePoint = PointTopLeft;
+		debugGeoDef.scaleX = .25f;
+		debugGeoDef.scaleY =.25f;
+		debugGeoDef.shape = GT_Rectangle;
+		debugGeoDef.rotPoint = PointTopRight;
 
-		cp.surface = SurfaceType::Normal;
-		cp.topLeftX = 100;
-		cp.topLeftY = 100;
-		cp.width = 200;
-		cp.height = 100;
-		cp.moveCropUpperX = cp.moveCropUpperY = 1.0f;
-		cp.moveCycleTypeX = cp.moveCycleTypeY = SimpleAnimation::Repeat;
-		cp.moveIntervalX = cp.moveIntervalY = 1000;
-		cp.moveFuncX = cp.moveFuncY = MT_Linear;
-		cp.rotPoint = cp.skewPoint = cp.scalePoint = PointTopLeft;
-		cp.scalePoint = PointTopLeft;
-		cp.scaleX = .25f;
-		cp.scaleY =.25f;
-		cp.shape = GT_Rectangle;
-
-		cp.skewAngleX = .3f;
-		debugGeoFromDef = sharedTools.CreateGeometry(cp);/// createPlatform.def);
+		//debugGeoDef.skewAngleX = .3f;
+		debugSimpleGeoFromDef = sharedTools.CreateGeometry(debugGeoDef);/// createPlatform.def);
 		//sg.SetDebugGeo(100, 100, 200, 100);
 	}
 	else if (state == 1)
 	{
 		//Update
-		GeometryDefinition& cp = debugDef;
-		cp.rotAngle += 1;
-		debugGeoFromDef = sharedTools.CreateGeometry(cp);/// createPlatform.def);
+		//GeometryDefinition& cp = debugGeoDef;
+		debugGeoDef.rotAngle += 1;
+		debugSimpleGeoFromDef = sharedTools.CreateGeometry(debugGeoDef);/// createPlatform.def);
 		Invalidate();
 	}
 	else if (state == 2)
 	{
 		// Draw bounding box
 		SetBrush(Colour::Yellow);
-		DrawRectangleWH(debugDef.topLeftX, debugDef.topLeftY,
-			static_cast<int>(debugDef.width * debugDef.scaleX),
-			static_cast<int>(debugDef.height * debugDef.scaleY));
+		DrawRectangleWH(debugGeoDef.topLeftX, debugGeoDef.topLeftY,
+			static_cast<int>(debugGeoDef.width * debugGeoDef.scaleX),
+			static_cast<int>(debugGeoDef.height * debugGeoDef.scaleY));
 
 		//Draw
-		auto resPoints = debugGeoFromDef.UpdatePoints();
+		auto resPoints = debugSimpleGeoFromDef.UpdatePoints();
 		Circle(resPoints[0].x, resPoints[0].y, 10, 255, 255, 255, 255);
 		Circle(resPoints[1].x, resPoints[1].y, 10, 0, 255, 255, 255);
 		Circle(resPoints[2].x, resPoints[2].y, 10, 255, 0, 255, 255);
