@@ -1401,6 +1401,7 @@ void SimpleEditorProgram::DebugLoop(int state)
 		debugGeoDef.scaleX = .25f;
 		debugGeoDef.scaleY =.25f;
 		debugGeoDef.shape = GT_Rectangle;
+
 		debugGeoDef.rotPoint = PointTopRight;
 
 		//debugGeoDef.skewAngleX = .3f;
