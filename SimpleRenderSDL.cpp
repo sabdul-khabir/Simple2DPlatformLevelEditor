@@ -295,8 +295,8 @@ void SimpleRenderSDL::FillGeom(SimpleGeometry geo)
 	auto bound = geo.GetBounds();
 	rc.x = bound.left - offset.x;
 	rc.y = bound.top - offset.y;
-	rc.w = bound.left - bound.right;
-	rc.h = bound.top - bound.bottom;
+	rc.w = bound.right - bound.left;
+	rc.h = bound.bottom - bound.top;
 
 	TRACE("FilGeom: x:%i y:%i w:%i h:%i", rc.x, rc.y, rc.w, rc.h);
 	//if (currentBrush.GetType() == BrushType::Color)

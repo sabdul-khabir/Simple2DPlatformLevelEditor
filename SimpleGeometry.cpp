@@ -199,6 +199,7 @@ olc::utils::geom2d::rect<float> SimpleGeometry::GetBounds2(glm::mat4 mat)
 
 struct D2D_RECT_F SimpleGeometry::GetBounds(glm::mat4 mat)
 {
+	return GetBoundsInternal();
 #if 1
 	//ID2D1Geometry& geom = *static_cast<ID2D1Geometry*>(resource.get());
 
@@ -276,23 +277,33 @@ struct D2D_RECT_F SimpleGeometry::GetBounds(glm::mat4 mat)
 struct D2D_RECT_F SimpleGeometry::GetBoundsInternal(void)
 {
 	// Get world points
-	auto points = UpdatePoints();
+	const auto points = UpdatePoints();
 
+	// Init bounds
 	float minx = FLT_MAX;
-	float maxx = FLT_MIN;
 	float miny = FLT_MAX;
-	float maxy = FLT_MIN;
+	float maxx = -FLT_MAX;
+	float maxy = -FLT_MAX;
 
-	for (DefPointF p : points)
+	// Transform each corner and extend AABB
+	for (const auto& c : points)
 	{
-		if (p.x < minx) minx = p.x;
-		if (p.y < miny) miny = p.y;
-		if (p.x >= maxx) maxx = p.x;
-		if (p.y >= maxy) maxy = p.y;
+		if (c.x < minx) minx = c.x;
+		if (c.x > maxx) maxx = c.x;
+		if (c.y < miny) miny = c.y;
+		if (c.y > maxy) maxy = c.y;
+	}
+
+	// If geometry is degenerate (size 0) fall back to geo pos
+	if (minx == FLT_MAX || miny == FLT_MAX || maxx == -FLT_MAX || maxy == -FLT_MAX)
+	{
+		minx = geo.pos.x;
+		miny = geo.pos.y;
+		maxx = geo.pos.x + geo.size.x;
+		maxy = geo.pos.y + geo.size.y;
 	}
 
 	D2D_RECT_F b;
-
 	b.left = minx;
 	b.top = miny;
 	b.right = maxx;

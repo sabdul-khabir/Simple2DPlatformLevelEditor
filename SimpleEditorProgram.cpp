@@ -1141,7 +1141,7 @@ void SimpleEditorProgram::DrawScene()
 	// Set scroll amount
 	D2D1_POINT_2L scroll = snapToGrid(scrollX, scrollY);
 	Viewport.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
-#if 0
+
 	// Compute view rectangle in world coordinates for simple culling
 	const int viewLeft = -scroll.x;
 	const int viewTop = -scroll.y;
@@ -1150,7 +1150,7 @@ void SimpleEditorProgram::DrawScene()
 	// Draw the landscape objects
 	for (auto it = worldObjects.begin(); it != worldObjects.end(); it++)
 	{
-		D2D1_RECT_F bounds = { 0,0,0,0 };//todo = it->geom.GetBounds(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
+		D2D1_RECT_F bounds = it->geom.GetBounds();// glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
 		const GeometryDefinition& d = it->def;
 
 		const int left = static_cast<int>(d.topLeftX);
@@ -1165,7 +1165,7 @@ void SimpleEditorProgram::DrawScene()
 		if (bounds.left < -scroll.x + ResolutionX && bounds.right >= -scroll.x
 			&& bounds.top < -scroll.y + ResolutionY && bounds.bottom >= -scroll.y)
 		{
-			SetBrush(surfaces[it->def.surface].tile);
+			SetBrush(surfaces[(int)it->def.surface].tile);
 			//it->geom.Fill();
 			FillGeom(it->geom);
 
@@ -1192,7 +1192,7 @@ void SimpleEditorProgram::DrawScene()
 			}
 		}
 	}
-#endif
+
 	// Draw the player
 	//player.Draw(hdcWindow, static_cast<int>(playerStartX), static_cast<int>(playerStartY));
 	Blt(player.hBitmap, static_cast<int>(playerStartX), static_cast<int>(playerStartY));// static_cast<int>(playerStartX) + 100, static_cast<int>(playerStartY) + 100);
@@ -1224,11 +1224,11 @@ void SimpleEditorProgram::DrawScene()
 		DrawRectangleWH(createPlatform.def.topLeftX, createPlatform.def.topLeftY,
 			static_cast<int>(createPlatform.def.width * createPlatform.def.scaleX),
 			static_cast<int>(createPlatform.def.height * createPlatform.def.scaleY));
-		TRACE("DRAWING CREATE GEO");
+		//TRACE("DRAWING CREATE GEO");
 	}
 	else
 	{
-		TRACE("NO DRAW CREATE GEO");
+		//TRACE("NO DRAW CREATE GEO");
 	}
 
 	if (draw_debug_text)
@@ -1379,6 +1379,7 @@ GeometryDefinition debugGeoDef;
 SimpleGeometry debugSimpleGeoFromDef;
 void SimpleEditorProgram::DebugLoop(int state)
 {
+	return;//disable for now
 	if (state == 0)
 	{
 		//Initialize
