@@ -316,7 +316,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int mouseX, int mouseY, WP
 			// Snap geometry to grid if needed at end of transform operation
 			if (selectedGeom)
 			{
-				D2D1_RECT_F b = { 0,0,0,0 };// = selectedGeom->geom.GetBounds(); todo
+				D2D1_RECT_F b = selectedGeom->geom.GetBounds();
 				D2D1_POINT_2L g = snapToGrid(static_cast<int>(b.left), static_cast<int>(b.top));
 
 				selectedGeom->def.topLeftX += g.x - static_cast<int>(b.left);
@@ -338,7 +338,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int mouseX, int mouseY, WP
 		if (selectedGeom)
 		{
 			TRACE("GEO ALREADY SELECTED - TODO: PROBABLY DOES NOT WORK");
-			D2D1_RECT_F b = { 0,0,0,0 };// = selectedGeom->geom.GetBounds(); todo
+			D2D1_RECT_F b = selectedGeom->geom.GetBounds();
 			if (b.left <= worldX && b.right >= worldX && b.top <= worldY && b.bottom >= worldY)
 				return true;
 		}
@@ -366,7 +366,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int mouseX, int mouseY, WP
 
 		for (auto it = worldObjects.begin(); it != worldObjects.end(); it++)
 		{
-			D2D1_RECT_F rect = { 0,0,0,0 };// = (*it).geom.GetBounds(); todo
+			D2D1_RECT_F rect = (*it).geom.GetBounds();
 
 			if (rect.left <= worldX && rect.right >= worldX && rect.top <= worldY && rect.bottom >= worldY)
 			{
@@ -536,7 +536,7 @@ bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 		D2D1_POINT_2L update = snapToGrid(tdX, tdY);
 
 		// First frame of movement may require snapping the bounds as well
-		D2D1_RECT_F b = { 0,0,0,0 };// = selectedGeom->geom.GetBounds(); todo
+		D2D1_RECT_F b = selectedGeom->geom.GetBounds();
 		D2D1_POINT_2L snapBounds = snapToGrid(static_cast<int>(b.left), static_cast<int>(b.top));
 
 		// Update object definition
@@ -894,10 +894,10 @@ void SimpleEditorProgram::LoadDialog()
 	PWSTR file;
 
 	COMDLG_FILTERSPEC ft[] = {
-		{ L"SimplePlatformer Levels", L"*.splevel" }
+		{ L"SimplePlatformer Levels", L"*.ssf" }
 	};
 
-	file = windows.LoadDialog(FOS_STRICTFILETYPES | FOS_DONTADDTORECENT, ft, 1, 0, L"splevel");
+	file = windows.LoadDialog(FOS_STRICTFILETYPES | FOS_DONTADDTORECENT, ft, 1, 0, L"ssf");
 
 	if (file)
 	{
@@ -961,10 +961,10 @@ void SimpleEditorProgram::SaveDialog()
 	PWSTR file;
 
 	COMDLG_FILTERSPEC ft[] = {
-		{ L"SimplePlatformer Levels", L"*.splevel" }
+		{ L"SimplePlatformer Levels", L"*.ssf" }
 	};
 
-	file = windows.SaveDialog(FOS_STRICTFILETYPES | FOS_DONTADDTORECENT, ft, 1, 0, L"splevel");
+	file = windows.SaveDialog(FOS_STRICTFILETYPES | FOS_DONTADDTORECENT, ft, 1, 0, L"ssf");
 
 	if (file)
 	{
@@ -1160,10 +1160,15 @@ void SimpleEditorProgram::DrawScene()
 
 		// Simple AABB cull in world space
 		if (right < viewLeft || left > viewRight || bottom < viewTop || top > viewBottom)
-			continue;
+		{
+			TRACE("OBJECT CULLED LEFT:%i TOP:%i RIGHT:%i BOTTOM:%i VIEWLEFT:%i VIEWTOP:%i VIEWRIGHT:%i VIEWBOTTOM:%i\n",
+				left, top, right, bottom,
+				viewLeft, viewTop, viewRight, viewBottom);
+			//continue;
+		}
 
-		if (bounds.left < -scroll.x + ResolutionX && bounds.right >= -scroll.x
-			&& bounds.top < -scroll.y + ResolutionY && bounds.bottom >= -scroll.y)
+		//if (bounds.left < -scroll.x + ResolutionX && bounds.right >= -scroll.x
+		//	&& bounds.top < -scroll.y + ResolutionY && bounds.bottom >= -scroll.y)
 		{
 			SetBrush(surfaces[(int)it->def.surface].tile);
 			//it->geom.Fill();
@@ -1266,7 +1271,7 @@ void SimpleEditorProgram::DrawScene()
 		DrawRectangle(left, top, right, bottom);
 		DrawRectangle(left - 1, top - 1, right + 1, bottom + 1);
 		*/
-		D2D1_RECT_F b = { 0,0,0,0 };//TODO = selectedGeom->geom.GetBounds(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
+		D2D1_RECT_F b = selectedGeom->geom.GetBounds();// glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
 
 		DrawRectangle(static_cast<int>(b.left), static_cast<int>(b.top), static_cast<int>(b.right), static_cast<int>(b.bottom));
 		DrawRectangle(static_cast<int>(b.left) - 1, static_cast<int>(b.top) - 1, static_cast<int>(b.right) + 1, static_cast<int>(b.bottom) + 1);

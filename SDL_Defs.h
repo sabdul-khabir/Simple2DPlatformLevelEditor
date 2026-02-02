@@ -45,6 +45,14 @@ extern "C" {
 #define SDL_ALPHA_OPAQUE 255
 #define SDL_ALPHA_TRANSPARENT 0
 
+	typedef struct SDL_FRect
+	{
+		float x;
+		float y;
+		float w;
+		float h;
+	} SDL_FRect;
+
 /* Useful data types */
 	typedef struct SDL_Rect {
 		Sint16 x, y;

@@ -213,6 +213,8 @@ public:
          return false;
       }
 
+      sr.Reset();
+
       int version = sr.GetInt();
       playerStartX = sr.GetInt();
       playerStartY = sr.GetInt();

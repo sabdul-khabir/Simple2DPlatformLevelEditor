@@ -8,18 +8,63 @@
 #include <dwrite.h>//todo remove all direct2d and directwrite dependencies
 #include <d2d1.h>//todo remove all direct2d and directwrite dependencies
 #include "SimpleGeometry.h"
+#include "SDL_rotozoom.h"
 
 class ImageSDL
 {
+protected:
+	SDL_Surface* scaled[4];
+
 public:
-	ImageSDL() :hBitmap(NULL), name(NULL), hBrush(NULL) {}
-	ImageSDL(const ImageSDL& i) :hBitmap(i.hBitmap), name(i.name), hBrush(i.hBrush), width(i.width), height(i.height) {}
+	ImageSDL() :hBitmap(NULL), name(NULL), hBrush(NULL), scaled{ 0 } {}
+	ImageSDL(const ImageSDL& i) :hBitmap(i.hBitmap), name(i.name), hBrush(i.hBrush), width(i.width), height(i.height), scaled{ 0 } {
+		for(int ind= 0;ind < 4;ind++)
+		{
+			scaled[ind] = i.scaled[ind];
+		}
+	}
 
 	SDL_Surface* hBitmap;
 	HBRUSH hBrush;
 	int width;
 	int height;
 	const TCHAR* name;
+
+	SDL_Surface* GetScaledVarient(const int w, const int h)
+	{
+		if (hBitmap != NULL)
+		{
+			if(hBitmap->w == w && hBitmap->h == h)
+			{
+				return hBitmap;
+			}
+		}
+
+		int empty_index = -1;
+		for(int i =0 ;i < 4;i++)
+		{
+			if(scaled[i] != NULL)
+			{
+				if(scaled[i]->w == w && scaled[i]->h == h)
+				{
+					return scaled[i];
+				}
+			}
+			else if(empty_index == -1)
+			{
+				empty_index = i;
+			}
+		}
+
+		if(empty_index != -1)
+		{
+			SDL_Surface* new_surf = zoomSurface(hBitmap, (double)w / (double)hBitmap->w, (double)h / (double)hBitmap->h, SMOOTHING_ON);
+			scaled[empty_index] = new_surf;
+			return new_surf;
+		}
+
+		return NULL;
+	}
 };
 
 enum class BrushType

@@ -283,6 +283,127 @@ void SimpleRenderSDL::Blt(SDL_Surface* s, int x, int y)
 	SetBrush(Colour::Yellow);
 	DrawRectangleWH(x, y, s->w, s->h);
 }
+float SDL_modff(float x, float* y)
+{
+#ifdef HAVE_MODFF
+	return modff(x, y);
+#else
+	double double_result, double_y;
+	double_result = modf((double)x, &double_y);
+	*y = (float)double_y;
+	return (float)double_result;
+#endif
+}
+
+#define SDL_copyp(dst, src)                                                                 \
+    memcpy((dst), (src), sizeof(*(src)))
+
+void SDL_FRectToRect(const SDL_FRect* frect, SDL_Rect* rect)
+{
+	rect->x = static_cast< Sint16>( frect->x);
+	rect->y = static_cast<Sint16>( frect->y);
+	rect->w = static_cast<Sint16>( frect->w);
+	rect->h = static_cast<Sint16>( frect->h);
+}
+
+int SDL_gfxFBlitRGBA(SDL_Surface* src, SDL_FRect* srcfrect, SDL_Surface* dst, SDL_FRect* dstfrect)
+{
+	SDL_Rect srcrect, dstrect;
+
+	SDL_FRectToRect(srcfrect, &srcrect);
+	SDL_FRectToRect(dstfrect, &dstrect);
+
+	return SDL_gfxBlitRGBA(src, &srcrect, dst, &dstrect);
+}
+
+static bool SDL_RenderTextureTiled_Iterate(SDL_Surface* renderer, SDL_Surface* texture, const SDL_FRect* srcrect, float scale, const SDL_FRect* dstrect)
+{
+	float tile_width = srcrect->w * scale;
+	float tile_height = srcrect->h * scale;
+	float float_rows, float_cols;
+	float remaining_w = SDL_modff(dstrect->w / tile_width, &float_cols);
+	float remaining_h = SDL_modff(dstrect->h / tile_height, &float_rows);
+	float remaining_src_w = remaining_w * srcrect->w;
+	float remaining_src_h = remaining_h * srcrect->h;
+	float remaining_dst_w = remaining_w * tile_width;
+	float remaining_dst_h = remaining_h * tile_height;
+	int rows = (int)float_rows;
+	int cols = (int)float_cols;
+	SDL_FRect curr_src, curr_dst;
+
+	SDL_copyp(&curr_src, srcrect);
+	curr_dst.y = dstrect->y;
+	curr_dst.w = tile_width;
+	curr_dst.h = tile_height;
+	for (int y = 0; y < rows; ++y) {
+		curr_dst.x = dstrect->x;
+		for (int x = 0; x < cols; ++x) {
+			if (!SDL_gfxFBlitRGBA(texture, &curr_src, renderer, &curr_dst)) {
+				return false;
+			}
+			curr_dst.x += curr_dst.w;
+		}
+		if (remaining_dst_w > 0.0f) {
+			curr_src.w = remaining_src_w;
+			curr_dst.w = remaining_dst_w;
+			if (!SDL_gfxFBlitRGBA(texture, &curr_src, renderer, &curr_dst)) {
+				return false;
+			}
+			curr_src.w = srcrect->w;
+			curr_dst.w = tile_width;
+		}
+		curr_dst.y += curr_dst.h;
+	}
+	if (remaining_dst_h > 0.0f) {
+		curr_src.h = remaining_src_h;
+		curr_dst.h = remaining_dst_h;
+		curr_dst.x = dstrect->x;
+		for (int x = 0; x < cols; ++x) {
+			if (!SDL_gfxFBlitRGBA(texture, &curr_src, renderer, &curr_dst)) {
+				return false;
+			}
+			curr_dst.x += curr_dst.w;
+		}
+		if (remaining_dst_w > 0.0f) {
+			curr_src.w = remaining_src_w;
+			curr_dst.w = remaining_dst_w;
+			if (!SDL_gfxFBlitRGBA(texture, &curr_src, renderer, &curr_dst)) {
+				return false;
+			}
+		}
+	}
+	return true;
+}
+#if 0
+void SimpleRenderSDL::BltTiled(SDL_Surface* dst, int x, int y, float scale)
+{
+	//Respect the viewport transformation
+	auto offset = Viewport.GetTranslation();
+	SDL_Rect dstRect;
+	dstRect.x = x - offset.x;
+	dstRect.y = y - offset.y;
+	dstRect.w = static_cast<int>(dst->w * scale);
+	dstRect.h = static_cast<int>(dst->h * scale);
+	SDL_Rect srcRect;
+	srcRect.x = 0;
+	srcRect.y = 0;
+	srcRect.w = dst->w;
+	srcRect.h = dst->h;
+	//Tile the image to fill the destination rectangle
+	for (int posY = dstRect.y; posY < dstRect.y + dstRect.h; posY += srcRect.h)
+	{
+		for (int posX = dstRect.x; posX < dstRect.x + dstRect.w; posX += srcRect.w)
+		{
+			SDL_Rect blitDst;
+			blitDst.x = posX;
+			blitDst.y = posY;
+			blitDst.w = srcRect.w;
+			blitDst.h = srcRect.h;
+			SDL_gfxBlitRGBA(dst, &srcRect, screen, &blitDst);
+		}
+	}
+}
+#endif
 //For rectangle shapes only, doesn't work for freeform currently
 void SimpleRenderSDL::FillGeom(SimpleGeometry geo)
 {
@@ -290,24 +411,57 @@ void SimpleRenderSDL::FillGeom(SimpleGeometry geo)
 	SDL_Rect rc;
 
 	//Respect the viewport transformation
-	auto offset = Viewport.GetTranslation();
+	const auto offset = Viewport.GetTranslation();
 
-	auto bound = geo.GetBounds();
+	const auto bound = geo.GetBounds();
 	rc.x = bound.left - offset.x;
 	rc.y = bound.top - offset.y;
 	rc.w = bound.right - bound.left;
 	rc.h = bound.bottom - bound.top;
-
-	TRACE("FilGeom: x:%i y:%i w:%i h:%i", rc.x, rc.y, rc.w, rc.h);
-	//if (currentBrush.GetType() == BrushType::Color)
+	auto col = GetColourRGB(currentBrush.GetColor());
+	SDL_FillRect(screen, &rc, col);
+	//TRACE("FilGeom: x:%i y:%i w:%i h:%i", rc.x, rc.y, rc.w, rc.h);
+	if (currentBrush.GetType() == BrushType::Color)
 	{
 		auto col = GetColourRGB(currentBrush.GetColor());
 		SDL_FillRect(screen, &rc, col);
 	}
-//	else 
-		if(currentBrush.GetType() == BrushType::Image)
+	else if(currentBrush.GetType() == BrushType::Image)
 	{
+		Sint16 vx[4];
+		Sint16 vy[4];
+
+		const auto points = geo.UpdatePoints();
+		for(int i = 0;i < 4; i++)
+		{
+			vx[i] = static_cast<Sint16>(points[i].x) - static_cast<Sint16>(offset.x);
+			vy[i] = static_cast<Sint16>(points[i].y) - static_cast<Sint16>(offset.y);
+		}
 		auto img = currentBrush.GetImage();
+		texturedPolygon(screen, vx, vy, 4, img.hBitmap, offset.x, offset.y);
+
+		/*
+		SDL_FRect fdstrect;
+		fdstrect.x = rc.x;
+		fdstrect.y = rc.y;
+		fdstrect.w = rc.w;
+		fdstrect.h = rc.h;
+		//tile_width = srcrect->w * scale;
+		//scale = tile_width / srcrect->w;
+		const float tile_scale = 0.25f;
+		const float tile_width = 80.0f * tile_scale;
+
+		auto scaled_img = img.GetScaledVarient(tile_width, tile_width);
+		const float scale = 1.0f;
+
+		SDL_FRect fsrcrect;
+		fsrcrect.x = 0.0f;
+		fsrcrect.y = 0.0f;
+		fsrcrect.w = (float)scaled_img->w;
+		fsrcrect.h = (float)scaled_img->h;
+
+		SDL_RenderTextureTiled_Iterate(screen, scaled_img, &fsrcrect, scale, &fdstrect);
+		*/
 	}
 
 }

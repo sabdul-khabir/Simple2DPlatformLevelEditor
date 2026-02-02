@@ -381,14 +381,30 @@ std::vector< DefPointF> SimpleGeometry::UpdatePoints(void)
 #endif
 }
 
-bool SimpleGeometry::ContainsPoint(int x, int y)
+bool PolygonVersusPoint(const std::vector< DefPointF> points, int worldX, int worldY)
 {
-	D2D1_MATRIX_3X2_F wt;
-	//renderer->Screen->GetTransform(&wt);
+	const int num_points = points.size();
+	bool intersect = false;
+	for (int ind = 0; ind < num_points; ++ind)
+	{
+		const int next_ind = (ind + 1) % num_points;
+		const auto vc = points[ind];
+		const auto vn = points[next_ind];
+		if (((vc.y > worldY) != (vn.y > worldY)) &&
+			(worldX < (vn.x - vc.x) * (worldY - vc.y) / (vn.y - vc.y) + vc.x)) 
+		{
+			intersect = !intersect;
+		}
 
-	BOOL contains = FALSE;
-	//GetGeometry().GetOriginalGeometry()->FillContainsPoint(point, wt, &contains);
-	return (contains == TRUE);
+	}
+	return intersect;
+}
+
+bool SimpleGeometry::ContainsPoint(int worldX, int worldY)
+{
+	const auto points = UpdatePoints();
+
+	return PolygonVersusPoint(points, worldX, worldY);
 }
 
 void SimpleGeometry::Fill(HDC hdc)
