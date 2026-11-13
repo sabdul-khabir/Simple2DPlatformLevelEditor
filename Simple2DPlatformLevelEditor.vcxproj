@@ -165,7 +165,7 @@
     <ClInclude Include="framework.h" />
     <ClInclude Include="herrors.h" />
     <ClInclude Include="ImageLoader.h" />
-    <ClInclude Include="LevelFile.h" />
+    <ClInclude Include="SimpleLevelFile.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="SDL_Blitter.h" />
     <ClInclude Include="SDL_Defs.h" />

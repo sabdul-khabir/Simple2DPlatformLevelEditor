@@ -141,7 +141,10 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
    w_x = (rcOwner.right / 2) - (w_w / 2);
    w_y = (rcOwner.bottom / 2) - (w_h / 2);
 
-   HWND hWnd = CreateWindowW(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW,
+   // WS_CLIPCHILDREN: the scene is BitBlt'd over the whole client area in WM_PAINT,
+   // so child windows (toolbar, properties panel and its controls) must be clipped
+   // out or they get painted over and only reappear when they repaint themselves.
+   HWND hWnd = CreateWindowW(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
       w_x, w_y, w_w, w_h, nullptr, nullptr, hInstance, nullptr);
 
    if (!hWnd)

@@ -17,7 +17,7 @@ protected:
 
 public:
 	ImageSDL() :hBitmap(NULL), name(NULL), hBrush(NULL), scaled{ 0 } {}
-	ImageSDL(const ImageSDL& i) :hBitmap(i.hBitmap), name(i.name), hBrush(i.hBrush), width(i.width), height(i.height), scaled{ 0 } {
+	ImageSDL(const ImageSDL& i) :hBitmap(i.hBitmap), name(i.name), hBrush(i.hBrush), width(i.width), height(i.height), channels(i.channels), scaled{ 0 } {
 		for(int ind= 0;ind < 4;ind++)
 		{
 			scaled[ind] = i.scaled[ind];
@@ -29,6 +29,7 @@ public:
 	int width;
 	int height;
 	const TCHAR* name;
+	int channels;
 
 	SDL_Surface* GetScaledVarient(const int w, const int h)
 	{
@@ -79,11 +80,17 @@ class ImageBrushSDL
 	BrushType type;
 	ImageSDL hBrush;
 	Colour c;
+	D2D1_EXTEND_MODE extendX = D2D1_EXTEND_MODE_WRAP;
+	D2D1_EXTEND_MODE extendY = D2D1_EXTEND_MODE_WRAP;
 public:
 
 	ImageBrushSDL(): type(BrushType::None)  {}
-	ImageBrushSDL(ImageSDL b): hBrush(b), type(BrushType::Image) {}
+	ImageBrushSDL(ImageSDL b, D2D1_EXTEND_MODE ex = D2D1_EXTEND_MODE_WRAP, D2D1_EXTEND_MODE ey = D2D1_EXTEND_MODE_WRAP)
+		: hBrush(b), type(BrushType::Image), extendX(ex), extendY(ey) {}
 	ImageBrushSDL(Colour col): c(col), type(BrushType::Color) {}
+
+	D2D1_EXTEND_MODE GetExtendX(void) const { return extendX; }
+	D2D1_EXTEND_MODE GetExtendY(void) const { return extendY; }
 
 	void SetImage(ImageSDL b) { hBrush = b; type = BrushType::Image; }
 	void SetColor(Colour col) { c = col; type = BrushType::Color; }
@@ -168,10 +175,17 @@ public:
 
 	void Blt(SDL_Surface* s, int x, int y);
 
+	// Draw an image scaled to the given screen rectangle (ignores the viewport), alpha blended
+	void BltStretched(SDL_Surface* s, int x, int y, int w, int h);
+
+	// Fill geometry with the current brush. Image brushes are mapped through the
+	// geometry's transform (like Simple2D's SetAutoAdjustBrushTransform(true)) so
+	// tiles scale, skew and rotate with the shape.
 	void FillGeom(SimpleGeometry);
 	// Compat
 	ImageSDL MakeImage(const TCHAR* image);
-	ImageBrushSDL MakeBrush(ImageSDL pImage, D2D1_EXTEND_MODE hmode, D2D1_EXTEND_MODE vmode = D2D1_EXTEND_MODE::D2D1_EXTEND_MODE_CLAMP);
+	ImageBrushSDL MakeBrush(ImageSDL pImage, D2D1_EXTEND_MODE hmode, D2D1_EXTEND_MODE vmode);
+	Colour GetBackgroundColour(void) const { return clearColor; }
 	ImageBrushSDL MakeBrush(Colour c);
 
 	void SetBackgroundColour(Colour);

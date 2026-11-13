@@ -1,5 +1,6 @@
 #pragma once
 #include "framework.h"
+#include "SimpleLevelFile.h"
 
 typedef double(*Simple2DAnimFunc)(double);
 // Type required by animation functions
@@ -11,7 +12,11 @@ class SimpleAnimation
 {
 public:
 
-	enum CycleType { Repeat, Clamp, Reverse };
+	// Same type as GeometryDefinition::moveCycleTypeX/Y (shared level format)
+	using CycleType = ::CycleType;
+	static constexpr CycleType Repeat = CycleType::Repeat;
+	static constexpr CycleType Clamp = CycleType::Clamp;
+	static constexpr CycleType Reverse = CycleType::Reverse;
 
 	double amplitude;
 	int intervalMs;

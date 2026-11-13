@@ -7,6 +7,9 @@
 #include "ImageLoader.h"
 #include "SDL_gfxBlitFunc.h"
 #include "SDL_gfxPrimitives_font.h"
+#include <algorithm>
+#include <cmath>
+#include <cfloat>
 
 SimpleRenderSDL::SimpleRenderSDL() 
 {
@@ -279,9 +282,53 @@ void SimpleRenderSDL::Blt(SDL_Surface* s, int x, int y)
 	//SDL_BlitSurface(s, &src, screen, &dst);
 
 	SDL_gfxBlitRGBA(s, &src, screen, &dst);
-	//auto r = MakeBrush(Colour::Yellow);
-	SetBrush(Colour::Yellow);
-	DrawRectangleWH(x, y, s->w, s->h);
+}
+
+// Image surfaces are 32bpp with bytes B,G,R,A (see ImageLoader.cpp); the screen
+// is a 24bpp DIB with bytes B,G,R.
+static inline void BlendPixel24(Uint8* d, const Uint8* s)
+{
+	const unsigned a = s[3];
+	if (a == 255)
+	{
+		d[0] = s[0]; d[1] = s[1]; d[2] = s[2];
+	}
+	else if (a != 0)
+	{
+		const unsigned ia = 255 - a;
+		d[0] = static_cast<Uint8>((s[0] * a + d[0] * ia) / 255);
+		d[1] = static_cast<Uint8>((s[1] * a + d[1] * ia) / 255);
+		d[2] = static_cast<Uint8>((s[2] * a + d[2] * ia) / 255);
+	}
+}
+
+void SimpleRenderSDL::BltStretched(SDL_Surface* s, int x, int y, int w, int h)
+{
+	if (!screen || !s || w <= 0 || h <= 0 || s->w <= 0 || s->h <= 0) return;
+	if (s->format->BytesPerPixel != 4 || screen->format->BytesPerPixel != 3) return;
+
+	const int x0 = std::max(0, x);
+	const int y0 = std::max(0, y);
+	const int x1 = std::min(screen->w, x + w);
+	const int y1 = std::min(screen->h, y + h);
+	if (x0 >= x1 || y0 >= y1) return;
+
+	// Nearest-neighbour, 16.16 fixed point source stepping
+	const long long stepX = (static_cast<long long>(s->w) << 16) / w;
+	const long long stepY = (static_cast<long long>(s->h) << 16) / h;
+
+	for (int dy = y0; dy < y1; dy++)
+	{
+		const int sy = std::min(s->h - 1, static_cast<int>(((dy - y) * stepY) >> 16));
+		const Uint8* srow = static_cast<const Uint8*>(s->pixels) + sy * s->pitch;
+		Uint8* drow = static_cast<Uint8*>(screen->pixels) + dy * screen->pitch;
+
+		for (int dx = x0; dx < x1; dx++)
+		{
+			const int sx = std::min(s->w - 1, static_cast<int>(((dx - x) * stepX) >> 16));
+			BlendPixel24(drow + dx * 3, srow + sx * 4);
+		}
+	}
 }
 float SDL_modff(float x, float* y)
 {
@@ -404,64 +451,118 @@ void SimpleRenderSDL::BltTiled(SDL_Surface* dst, int x, int y, float scale)
 	}
 }
 #endif
-//For rectangle shapes only, doesn't work for freeform currently
+// Rectangle (4 point) geometry only; freeform shapes are not supported yet
 void SimpleRenderSDL::FillGeom(SimpleGeometry geo)
 {
-	//fill using current brushd
-	SDL_Rect rc;
 
 	//Respect the viewport transformation
 	const auto offset = Viewport.GetTranslation();
 
-	const auto bound = geo.GetBounds();
-	rc.x = bound.left - offset.x;
-	rc.y = bound.top - offset.y;
-	rc.w = bound.right - bound.left;
-	rc.h = bound.bottom - bound.top;
-	auto col = GetColourRGB(currentBrush.GetColor());
-	SDL_FillRect(screen, &rc, col);
-	//TRACE("FilGeom: x:%i y:%i w:%i h:%i", rc.x, rc.y, rc.w, rc.h);
+	if (!screen) return;
+
+	// Corners of the transformed shape in screen space
+	const auto points = geo.UpdatePoints();
+	if (points.size() != 4) return;
+
 	if (currentBrush.GetType() == BrushType::Color)
-	{
-		auto col = GetColourRGB(currentBrush.GetColor());
-		SDL_FillRect(screen, &rc, col);
-	}
-	else if(currentBrush.GetType() == BrushType::Image)
 	{
 		Sint16 vx[4];
 		Sint16 vy[4];
-
-		const auto points = geo.UpdatePoints();
-		for(int i = 0;i < 4; i++)
+		for (int i = 0; i < 4; i++)
 		{
-			vx[i] = static_cast<Sint16>(points[i].x) - static_cast<Sint16>(offset.x);
-			vy[i] = static_cast<Sint16>(points[i].y) - static_cast<Sint16>(offset.y);
+			vx[i] = static_cast<Sint16>(points[i].x - offset.x);
+			vy[i] = static_cast<Sint16>(points[i].y - offset.y);
 		}
-		auto img = currentBrush.GetImage();
-		texturedPolygon(screen, vx, vy, 4, img.hBitmap, offset.x, offset.y);
+		const COLORREF cref = GetColourRGB(currentBrush.GetColor());
+		filledPolygonRGBA(screen, vx, vy, 4, GetRValue(cref), GetGValue(cref), GetBValue(cref), 255);
+		return;
+	}
 
-		/*
-		SDL_FRect fdstrect;
-		fdstrect.x = rc.x;
-		fdstrect.y = rc.y;
-		fdstrect.w = rc.w;
-		fdstrect.h = rc.h;
-		//tile_width = srcrect->w * scale;
-		//scale = tile_width / srcrect->w;
-		const float tile_scale = 0.25f;
-		const float tile_width = 80.0f * tile_scale;
+	if (currentBrush.GetType() != BrushType::Image) return;
 
-		auto scaled_img = img.GetScaledVarient(tile_width, tile_width);
-		const float scale = 1.0f;
+	ImageSDL img = currentBrush.GetImage();
+	SDL_Surface* tex = img.hBitmap;
+	if (!tex || tex->w <= 0 || tex->h <= 0) return;
+	if (tex->format->BytesPerPixel != 4 || screen->format->BytesPerPixel != 3) return;
 
-		SDL_FRect fsrcrect;
-		fsrcrect.x = 0.0f;
-		fsrcrect.y = 0.0f;
-		fsrcrect.w = (float)scaled_img->w;
-		fsrcrect.h = (float)scaled_img->h;
+	// Map screen pixels back into the geometry's local (untransformed) space,
+	// where the tile image is laid out from (0,0). This is what Direct2D did with
+	// brush->SetTransform(geometryTransform) in the original.
+	const glm::mat4& m = geo.GetTransform();
+	const float a = m[0][0], b = m[1][0], tx = m[3][0]; // x' = a*x + b*y + tx
+	const float c = m[0][1], d = m[1][1], ty = m[3][1]; // y' = c*x + d*y + ty
+	const float det = a * d - b * c;
+	if (std::fabs(det) < 1e-6f) return;
 
-		SDL_RenderTextureTiled_Iterate(screen, scaled_img, &fsrcrect, scale, &fdstrect);
-		*/
+	const float ia = d / det, ib = -b / det;
+	const float ic = -c / det, id = a / det;
+
+	// Screen-space bounding box of the polygon, clipped to the screen
+	float minX = FLT_MAX, minY = FLT_MAX, maxX = -FLT_MAX, maxY = -FLT_MAX;
+	float sx[4], sy[4];
+	for (int i = 0; i < 4; i++)
+	{
+		sx[i] = points[i].x - offset.x;
+		sy[i] = points[i].y - offset.y;
+		minX = std::min(minX, sx[i]); maxX = std::max(maxX, sx[i]);
+		minY = std::min(minY, sy[i]); maxY = std::max(maxY, sy[i]);
+	}
+
+	const int yStart = std::max(0, static_cast<int>(std::floor(minY)));
+	const int yEnd = std::min(screen->h - 1, static_cast<int>(std::ceil(maxY)));
+	if (yStart > yEnd || maxX < 0 || minX >= screen->w) return;
+
+	const float localW = geo.GetSize().x, localH = geo.GetSize().y;
+	const bool wrapX = currentBrush.GetExtendX() != D2D1_EXTEND_MODE_CLAMP;
+	const bool wrapY = currentBrush.GetExtendY() != D2D1_EXTEND_MODE_CLAMP;
+	const int tw = tex->w, th = tex->h;
+
+	for (int y = yStart; y <= yEnd; y++)
+	{
+		const float py = y + 0.5f;
+
+		// Find the polygon span on this scanline (shape is a convex quad)
+		float xl = FLT_MAX, xr = -FLT_MAX;
+		for (int i = 0; i < 4; i++)
+		{
+			const int j = (i + 1) % 4;
+			const float y0 = sy[i], y1 = sy[j];
+			if ((py >= y0 && py < y1) || (py >= y1 && py < y0))
+			{
+				const float t = (py - y0) / (y1 - y0);
+				const float x = sx[i] + t * (sx[j] - sx[i]);
+				xl = std::min(xl, x);
+				xr = std::max(xr, x);
+			}
+		}
+		if (xl > xr) continue;
+
+		const int xStart = std::max(0, static_cast<int>(std::ceil(xl - 0.5f)));
+		const int xEnd = std::min(screen->w - 1, static_cast<int>(std::ceil(xr - 0.5f)) - 1);
+		if (xStart > xEnd) continue;
+
+		// Local coordinates of the first pixel centre on this span, then step per pixel
+		const float wx = xStart + 0.5f + offset.x - tx;
+		const float wy = py + offset.y - ty;
+		float u = ia * wx + ib * wy;
+		float v = ic * wx + id * wy;
+
+		Uint8* drow = static_cast<Uint8*>(screen->pixels) + y * screen->pitch;
+
+		for (int x = xStart; x <= xEnd; x++, u += ia, v += ic)
+		{
+			// Keep inside the shape's local rectangle
+			const float lu = std::min(std::max(u, 0.0f), localW - 0.001f);
+			const float lv = std::min(std::max(v, 0.0f), localH - 0.001f);
+
+			int tu = static_cast<int>(std::floor(lu));
+			int tv = static_cast<int>(std::floor(lv));
+			if (wrapX) { tu %= tw; if (tu < 0) tu += tw; } else tu = std::min(std::max(tu, 0), tw - 1);
+			if (wrapY) { tv %= th; if (tv < 0) tv += th; } else tv = std::min(std::max(tv, 0), th - 1);
+
+			const Uint8* s = static_cast<const Uint8*>(tex->pixels) + tv * tex->pitch + tu * 4;
+			BlendPixel24(drow + x * 3, s);
+		}
 	}
 
 }
@@ -499,8 +600,9 @@ ImageSDL SimpleRenderSDL::MakeImage(const TCHAR* image)
 {
 	int w = 0;
 	int h = 0;
+	int c = 0;
 	const char* imageA = ConvertToNarrow(image);
-	SDL_Surface* surf = LoadImageFile(imageA, &w, &h);
+	SDL_Surface* surf = LoadImageFile(imageA, &w, &h, &c);
 
 	//
 	delete[] imageA;
@@ -516,13 +618,14 @@ ImageSDL SimpleRenderSDL::MakeImage(const TCHAR* image)
 	i.width = w;
 	i.height = h;
 	i.name = image;
+	i.channels = c;
 
 	return i;
 }
 
 ImageBrushSDL SimpleRenderSDL::MakeBrush(ImageSDL pImage, D2D1_EXTEND_MODE hmode, D2D1_EXTEND_MODE vmode)
 {
-	ImageBrushSDL b(pImage);
+	ImageBrushSDL b(pImage, hmode, vmode);
 
 	return b;
 }

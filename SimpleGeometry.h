@@ -14,11 +14,8 @@
 // Relative drawing start co-ordinates
 enum GeometryDrawStart { Default, TopLeft, Center, Assigned };
 
-// A transformation point
-enum GeometryTransformPoint
-{
-	PointCenter, PointTopLeft, PointTopRight, PointBottomLeft, PointBottomRight
-};
+// GeometryTransformPoint is part of the shared level format
+#include "SimpleLevelFile.h"
 
 typedef struct _DefPointF
 {
@@ -91,6 +88,8 @@ public:
 	olc::utils::geom2d::rect<float> GetBounds2(glm::mat4 d = glm::mat4(1.0f));
 	struct D2D_RECT_F GetBounds(glm::mat4 mat = glm::mat4(1.0f));
 	glm::vec3 GetTranslation(void);
+	const glm::mat4& GetTransform(void) const { return transform; }
+	glm::vec2 GetSize(void) const { return glm::vec2(geo.size.x, geo.size.y); }
 
 	bool ContainsPoint(int x, int y);
 	void Fill(HDC);

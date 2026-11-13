@@ -63,68 +63,43 @@ SimpleGeometry SharedTools::CreateGeometry(const GeometryDefinition &obj)
 	const auto scale_pivot_point = g.GetTransformPoint(obj.scalePoint);
 	const auto skew_pivot_point = g.GetTransformPoint(obj.skewPoint);
 	const glm::vec3 g_pos(obj.topLeftX, obj.topLeftY, 0.0f);
-	//g.SetTransform(g.Move(pnt.x, pnt.y));
-	//Scale, then Rotate, then Skew, then Translate
-	
-	//const D2D1_RECT_F bounds = g.GetBounds();
-	//const glm::vec3 pivot_point = GetTransformPoint(point);
 
-	//return D2D1::Matrix3x2F::Rotation(angle, tp);
+	// The original Direct2D code built:  Scale * Skew * Rotate * Move
+	// D2D uses row vectors, so a point is scaled first, then skewed, rotated and
+	// finally moved. glm uses column vectors, so the equivalent matrix is:
+	//   model = Move * Rotate * Skew * Scale
+	// Every pivot is relative to the untransformed rectangle (0,0)-(w,h), exactly
+	// as in the original where the pivots came from the geometry's own bounds.
 
-	glm::mat4 model(1.0f);
+	// Scale about scale pivot
+	glm::mat4 scale(1.0f);
+	scale = glm::translate(scale, scale_pivot_point);
+	scale = glm::scale(scale, glm::vec3(obj.scaleX, obj.scaleY, 1.0f));
+	scale = glm::translate(scale, -scale_pivot_point);
 
-	model = glm::translate(model, g_pos);
-
-#if 1
-	/*
-	* 	constexpr float kMinScale = 1e-4f;
-	auto safe_scale = [](float s) { return (std::abs(s) < kMinScale) ? (s < 0 ? -kMinScale : kMinScale) : s; };
-
-		const glm::vec3 scale_factors(safe_scale(obj.scaleX), safe_scale(obj.scaleY), 1.0f);
-	if (!(glm::abs(scale_factors.x - 1.0f) < std::numeric_limits<float>::epsilon() &&
-		  glm::abs(scale_factors.y - 1.0f) < std::numeric_limits<float>::epsilon()))
-	{
-	*/
-	const glm::vec3 scale_factors(obj.scaleX, obj.scaleY, 1.0f);
-	model = glm::translate(model, scale_pivot_point);
-	model = glm::scale(model, scale_factors);
-	model = glm::translate(model, -scale_pivot_point);
-#endif
-
-#if 1
-	const glm::vec3 rotation_axis(0.0f, 0.0f, 1.0f);
-	model = glm::translate(model, rotate_pivot_point);
-	model = glm::rotate(model, glm::radians(obj.rotAngle), rotation_axis);
-	model = glm::translate(model, -rotate_pivot_point);
-#endif
-
-#if 1
-#if 0
-	model = glm::translate(model, skew_pivot_point);
-	//model = glm::shearX3D(model, obj.skewAngleX+.4f, obj.skewAngleY);
-	model = glm::shearY3D(model, obj.skewAngleY, obj.skewAngleY);
-	model = glm::shearX3D(model, obj.skewAngleX, obj.skewAngleX);
-	//model = glm::shearX2D(model, obj.skewAngleX + .4f);
-	model = glm::translate(model, -skew_pivot_point);
-#else
-	//const float shx = std::tan(glm::radians(obj.skewAngleX)); // shear X by Y
-	//const float shy = std::tan(glm::radians(obj.skewAngleY)); // shear Y by X
-	const float shx = std::tan(obj.skewAngleX); // shear X by Y
-	const float shy = std::tan(obj.skewAngleY); // shear Y by X
+	// Skew about skew pivot, angles in degrees like D2D1::Matrix3x2F::Skew:
+	//   x' = x + y * tan(skewAngleX)
+	//   y' = y + x * tan(skewAngleY)
+	// glm is column-major: m[col][row]
 	glm::mat4 shear(1.0f);
-	// 2D shear matrix in homogeneous 4x4:
-	// [ 1  shx 0 0 ]
-	// [ shy 1  0 0 ]
-	// [ 0   0  1 0 ]
-	// [ 0   0  0 1 ]
-	shear[0][1] = shx; // element at column 0, row 1 in glm column-major storage -> transforms x by y
-	shear[1][0] = shy; // transforms y by x
+	shear[1][0] = std::tan(glm::radians(obj.skewAngleX));
+	shear[0][1] = std::tan(glm::radians(obj.skewAngleY));
 
-	model = glm::translate(model, skew_pivot_point);
-	model = model * shear; // apply shear in local space
-	model = glm::translate(model, -skew_pivot_point);
-#endif
-#endif
+	glm::mat4 skew(1.0f);
+	skew = glm::translate(skew, skew_pivot_point);
+	skew = skew * shear;
+	skew = glm::translate(skew, -skew_pivot_point);
+
+	// Rotate about rotation pivot (degrees, clockwise on screen like D2D)
+	glm::mat4 rotate(1.0f);
+	rotate = glm::translate(rotate, rotate_pivot_point);
+	rotate = glm::rotate(rotate, glm::radians(obj.rotAngle), glm::vec3(0.0f, 0.0f, 1.0f));
+	rotate = glm::translate(rotate, -rotate_pivot_point);
+
+	const glm::mat4 move = glm::translate(glm::mat4(1.0f), g_pos);
+
+	const glm::mat4 model = move * rotate * skew * scale;
+
 
 	g.SetTransform(model);
 	// Make sure tiles render aligned to geometry shape
