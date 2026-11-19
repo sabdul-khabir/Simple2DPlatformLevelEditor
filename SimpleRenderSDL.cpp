@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cfloat>
+#include <tchar.h>
 
 SimpleRenderSDL::SimpleRenderSDL() 
 {
@@ -604,9 +605,27 @@ ImageSDL SimpleRenderSDL::MakeImage(const TCHAR* image)
 	const char* imageA = ConvertToNarrow(image);
 	SDL_Surface* surf = LoadImageFile(imageA, &w, &h, &c);
 
-	//
+	// Free the converted string
 	delete[] imageA;
 	imageA = NULL;
+
+	// Retry loading from the res folder if the original path fails
+	if (NULL == surf)
+	{
+		const TCHAR* resPath = _T("res/");
+
+		size_t newLength = _tcslen(resPath) + _tcslen(image) + 1;
+		TCHAR* fallbackPath = new TCHAR[newLength];
+
+		_tcscpy_s(fallbackPath, newLength, resPath);
+		_tcscat_s(fallbackPath, newLength, image);
+
+		imageA = ConvertToNarrow(fallbackPath);
+		surf = LoadImageFile(imageA, &w, &h, &c);
+
+		delete[] imageA;
+		delete[] fallbackPath;
+	}
 
 	if (NULL == surf)
 	{
