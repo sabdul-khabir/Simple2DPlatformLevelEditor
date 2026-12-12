@@ -109,6 +109,7 @@ class SimpleEditorProgram : public SimpleRenderSDL
 	//Limit
 
 	void CalculateSafeDrawArea(void);
+	void PositionPropertiesWindow(void);
 	char draw_str_buf[1024];
 	char mouse_geo_info_buf[1024];
 	char mouse_geo_info_buf2[1024];
@@ -221,6 +222,9 @@ public:
 	// Calculate snap-to-grid co-ordinates
 	D2D1_POINT_2L snapToGrid(int x, int y);
 
+	// Scroll the view so the player start position is centred
+	void CentreOnPlayer(void);
+
 	// Edge distance of window client area at which to auto-scroll
 	int edgeScrollW, edgeScrollH;
 
@@ -242,14 +246,18 @@ public:
 	// Load/save level
 	void LoadDialog();
 	void SaveDialog();
-	void Load(std::string filename);
-	void Save(std::string filename);
+	bool Load(std::string filename, std::string& error);
+	bool Save(std::string filename, std::string& error);
 
 	// File changed since last save flag
 	bool fileChanged;
 
 	// Show filename/change status in window title
 	void UpdateWindowTitle();
+	std::string currentTitle;
+
+	// Replace an image with one loaded from a file; keeps the old image if loading fails
+	bool ReplaceImage(ImageSDL& image, const TCHAR* filename);
 
 	// Windows helper functions
 	WindowsHelper windows;

@@ -39,7 +39,7 @@
     <ClInclude Include="SimpleRender.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="LevelFile.h">
+    <ClInclude Include="SimpleLevelFile.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="SimpleGeometry.h">

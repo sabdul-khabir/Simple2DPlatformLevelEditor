@@ -8,17 +8,26 @@
 #include "resource.h"
 #include "SharedPlatformCode.h"
 #include <algorithm>
-#include "LevelFile.h"
+#include "SimpleLevelFile.h"
 #include "SimpleAnimation.h"
 
 void SimpleEditorProgram::Init(HWND hWnd, HINSTANCE hInst)
 {
+	hwndGeomProperties = nullptr; // checked by SelectGeometry() during InitializeOnce()
 	InitializeOnce();
 	WindowHandle = hWnd;
 	WindowInstance = hInst;
+
+	// Resolution must be valid before SetupResources() positions child windows
+	RECT rcClient;
+	GetClientRect(hWnd, &rcClient);
+	ResolutionX = rcClient.right - rcClient.left;
+	ResolutionY = rcClient.bottom - rcClient.top;
+
 	SetupResources();
 
 	CalculateSafeDrawArea();//renderer init
+	PositionPropertiesWindow();
 
 	memset(draw_str_buf, 0, 1024);
 	memset(mouse_geo_info_buf, 0, 1024);
@@ -43,11 +52,12 @@ void SimpleEditorProgram::InitializeOnce(void)
 	sharedTools = SharedTools();
 
 	// Load graphics
-	surfaces[(int)SurfaceType::Normal].tile = MakeBrush(MakeImage(L"tile.bmp"), D2D1_EXTEND_MODE_WRAP);
-	surfaces[(int)SurfaceType::Frictionless].tile = MakeBrush(MakeImage(L"ice-tile.bmp"), D2D1_EXTEND_MODE_WRAP);
-	surfaces[(int)SurfaceType::Sticky].tile = MakeBrush(MakeImage(L"glue-tile.bmp"), D2D1_EXTEND_MODE_WRAP);
+	// Tiles repeat in both directions; ladders repeat vertically only
+	surfaces[(int)SurfaceType::Normal].tile = MakeBrush(MakeImage(L"tile.bmp"), D2D1_EXTEND_MODE_WRAP, D2D1_EXTEND_MODE_WRAP);
+	surfaces[(int)SurfaceType::Frictionless].tile = MakeBrush(MakeImage(L"ice-tile.bmp"), D2D1_EXTEND_MODE_WRAP, D2D1_EXTEND_MODE_WRAP);
+	surfaces[(int)SurfaceType::Sticky].tile = MakeBrush(MakeImage(L"glue-tile.bmp"), D2D1_EXTEND_MODE_WRAP, D2D1_EXTEND_MODE_WRAP);
 	surfaces[(int)SurfaceType::Ladder].tile = MakeBrush(MakeImage(L"ladder.bmp"), D2D1_EXTEND_MODE_CLAMP, D2D1_EXTEND_MODE_WRAP);
-	surfaces[(int)SurfaceType::JumpThrough].tile = MakeBrush(MakeImage(L"thru-tile.bmp"), D2D1_EXTEND_MODE_WRAP);
+	surfaces[(int)SurfaceType::JumpThrough].tile = MakeBrush(MakeImage(L"thru-tile.bmp"), D2D1_EXTEND_MODE_WRAP, D2D1_EXTEND_MODE_WRAP);
 
 	player = MakeImage(L"stickman.bmp");
 
@@ -251,6 +261,18 @@ bool SimpleEditorProgram::SetupResources()
 	return true;
 }
 
+// Keep the geometry properties window docked to the right edge, below the toolbar
+void SimpleEditorProgram::PositionPropertiesWindow(void)
+{
+	if (!hwndGeomProperties) return;
+
+	const int panelWidth = 140;
+	const int top = safeClientRect.top;
+	const int height = std::max(0, ResolutionY - top);
+
+	SetWindowPos(hwndGeomProperties, HWND_TOP, ResolutionX - panelWidth, top, panelWidth, height, SWP_NOACTIVATE);
+}
+
 // Process size
 bool SimpleEditorProgram::OnWindowResize(unsigned int width, unsigned int height, bool finished_resize)
 {
@@ -274,6 +296,7 @@ bool SimpleEditorProgram::OnWindowResize(unsigned int width, unsigned int height
 
 	CalculateSafeDrawArea();
 	SimpleRenderSDL::ResizeScreen(width, height, WindowHandle);
+	PositionPropertiesWindow();
 
 	Invalidate();
 
@@ -401,7 +424,7 @@ bool SimpleEditorProgram::OnMouseButton(UINT message, int mouseX, int mouseY, WP
 
 		// Create default platform definition
 		GeometryDefinition& cp = createPlatform.def;
-		memset(&cp, 0, sizeof(GeometryDefinition));
+		cp.Reset(); // NOT memset: GeometryDefinition contains std::vector members
 
 		cp.surface = createGeomType;
 		cp.topLeftX = g.x;
@@ -644,8 +667,10 @@ bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 	// Pan around game world if dragging with RMB
 	if (isRightMouseDown && panning)
 	{
-		scrollX += dX * 2;
-		scrollY += dY * 2;
+		// world = screen + scroll, so moving the scroll against the mouse makes the
+		// world follow the cursor
+		scrollX -= dX;
+		scrollY -= dY;
 		sprintf_s(mouse_geo_info_buf, 1024, "PANNING MX:%i MY:%i WORLDX:%i WORLDY:%i DX:%i DY:%i SCROLLX:%i SCROLLY:%i", mouseX, mouseY, worldX, worldY, dX, dY, scrollX, scrollY);
 		processed = true;
 	}
@@ -669,10 +694,15 @@ bool SimpleEditorProgram::OnMouseMove(int mouseX, int mouseY, WPARAM flags)
 bool SimpleEditorProgram::OnKeyDown(int vKey, unsigned int flags, bool prevKeyState)
 {
 	// Delete selected geometry
+	// NOTE: SelectGeometry() writes the properties window back into the previously
+	// selected object, so always de-select BEFORE erasing it from worldObjects,
+	// otherwise it writes into freed memory.
 	if (vKey == VK_DELETE && selectedGeom)
 	{
-		worldObjects.erase(selectedGeomIt);
+		auto it = selectedGeomIt;
 		SelectGeometry(worldObjects.end());
+		worldObjects.erase(it);
+		fileChanged = true;
 		sprintf_s(mode_change_info_buf, 1024, "DELETED SELECTED ITEM");
 		Invalidate();
 		return true;
@@ -681,10 +711,13 @@ bool SimpleEditorProgram::OnKeyDown(int vKey, unsigned int flags, bool prevKeySt
 	// Bring selected geometry to front of render queue
 	if (vKey == 'F' && selectedGeom)
 	{
-		Platform p = *selectedGeom;
-		worldObjects.erase(selectedGeomIt);
+		auto it = selectedGeomIt;
+		SelectGeometry(worldObjects.end()); // flush property edits into *it
+		Platform p = *it;
+		worldObjects.erase(it);
 		worldObjects.push_back(p);
 		SelectGeometry(worldObjects.end() - 1);
+		fileChanged = true;
 		sprintf_s(mode_change_info_buf, 1024, "SELECTED ITEM TO FRONT");
 		Invalidate();
 		return true;
@@ -693,10 +726,13 @@ bool SimpleEditorProgram::OnKeyDown(int vKey, unsigned int flags, bool prevKeySt
 	// Push selected geometry to back of render queue
 	if (vKey == 'B' && selectedGeom)
 	{
-		Platform p = *selectedGeom;
-		worldObjects.erase(selectedGeomIt);
+		auto it = selectedGeomIt;
+		SelectGeometry(worldObjects.end()); // flush property edits into *it
+		Platform p = *it;
+		worldObjects.erase(it);
 		worldObjects.push_front(p);
 		SelectGeometry(worldObjects.begin());
+		fileChanged = true;
 		sprintf_s(mode_change_info_buf, 1024, "SELECTED ITEM TO BACK");
 		Invalidate();
 		return true;
@@ -729,8 +765,7 @@ bool SimpleEditorProgram::OnKeyDown(int vKey, unsigned int flags, bool prevKeySt
 	// Center game world view on player
 	if (vKey == 'P')
 	{
-		scrollX = static_cast<int>(-playerStartX) + ResolutionX / 2;
-		scrollY = static_cast<int>(-playerStartY) + ResolutionY / 2;
+		CentreOnPlayer();
 		Invalidate();
 		return true;
 	}
@@ -767,6 +802,10 @@ bool SimpleEditorProgram::OnWindowsMessage(HWND hwnd, UINT message, WPARAM wPara
 					L"Confirm Create New Level",
 					MB_ICONEXCLAMATION | MB_YESNO) == IDYES)
 				{
+					// De-select before clearing so no dangling pointer is left behind
+					SelectGeometry(worldObjects.end());
+					selectedPlayer = false;
+					createBox.left = -1;
 					worldObjects.clear();
 					fileChanged = false;
 					wcscpy_s(editFilename, L"untitled.splevel");
@@ -815,7 +854,11 @@ bool SimpleEditorProgram::OnWindowsMessage(HWND hwnd, UINT message, WPARAM wPara
 				if (constraints[(int)(*selectedGeomIt).def.surface].allowChangeFrom && constraints[(int)cGT].allowChangeTo)
 				{
 					TRACE("SURFACE TYPE CHANGE IS ALLOWED - OK");
-					(*selectedGeomIt).def.surface = cGT;
+					if ((*selectedGeomIt).def.surface != cGT)
+					{
+						(*selectedGeomIt).def.surface = cGT;
+						fileChanged = true;
+					}
 				}
 				else
 				{
@@ -826,6 +869,9 @@ bool SimpleEditorProgram::OnWindowsMessage(HWND hwnd, UINT message, WPARAM wPara
 			TRACE("will set value SURFACETYPE %s", surfaceTypeToString(cGT));
 			createGeomType = cGT;
 			windows.SetDropdownItem((HWND)lParam, (int)createGeomType);
+
+			// Show the new surface straight away
+			Invalidate();
 		}
 
 		// Click in edit options toolbar
@@ -845,14 +891,42 @@ bool SimpleEditorProgram::OnWindowsMessage(HWND hwnd, UINT message, WPARAM wPara
 			Invalidate();
 		}
 
-		// Give focus back to the parent window or we don't get WM_KEYDOWN events
+		// Give focus back to the parent window or we don't get WM_KEYDOWN events,
+		// and redraw so mode/help text changes show immediately
 		if (processed)
+		{
 			SetFocus(GetWindow());
+			Invalidate();
+		}
 
 		break;
 	}
 
 	return processed;
+}
+
+bool SimpleEditorProgram::ReplaceImage(ImageSDL& image, const TCHAR* filename)
+{
+	ImageSDL loaded = MakeImage(filename);
+	if (!loaded.hBitmap)
+	{
+		TRACE("ReplaceImage(%ls) - unable to load, keeping current image", filename);
+		return false;
+	}
+
+	if (image.hBitmap)
+		SDL_FreeSurface(image.hBitmap);
+
+	image = loaded;
+	image.name = NULL; // MakeImage stores the caller's pointer, which may not outlive this call
+	return true;
+}
+
+// Scroll so the player start position is in the middle of the drawing area
+void SimpleEditorProgram::CentreOnPlayer(void)
+{
+	scrollX = static_cast<int>(playerStartX) + playerW / 2 - GetWidth() / 2;
+	scrollY = static_cast<int>(playerStartY) + playerH / 2 - GetHeight() / 2;
 }
 
 // Snap supplied mouse or world co-ordinates to grid if active
@@ -886,7 +960,10 @@ std::string StringFactory(int i)
 
 std::string StringFactory(double d)
 {
-	return std::to_string(d);
+	// Shortest form ("0", "1", "2.5") like the original editor, not "0.000000"
+	char buf[64];
+	sprintf_s(buf, sizeof(buf), "%.10g", d);
+	return buf;
 }
 // Load the game world
 void SimpleEditorProgram::LoadDialog()
@@ -903,9 +980,23 @@ void SimpleEditorProgram::LoadDialog()
 	{
 		// De-select any selection
 		SelectGeometry(worldObjects.end());
+		selectedPlayer = false;
 
-		// Load the level
-		Load(StringFactory(file));
+		// Load the level; on failure the current level is left untouched
+		std::string error;
+		if (!Load(StringFactory(file), error))
+		{
+			std::wstring msg = L"Unable to load level:\n" + std::wstring(file) + L"\n\n" + std::wstring(error.begin(), error.end());
+			MessageBox(GetWindow(), msg.c_str(), L"Load Level", MB_ICONERROR | MB_OK);
+			CoTaskMemFree(file);
+			return;
+		}
+
+		// Show the level's backgrounds. If a file can't be loaded (e.g. the level
+		// names bg.png but only bg.bmp exists) the current image is kept, and the
+		// filename from the level is still saved back unchanged.
+		ReplaceImage(background, backgroundFilename);
+		ReplaceImage(mediumground, mediumgroundFilename);
 
 		// Save the filename of the level
 		wcscpy_s(editFilename, file);
@@ -917,8 +1008,7 @@ void SimpleEditorProgram::LoadDialog()
 		UpdateWindowTitle();
 
 		// Set world scroll to centre on player
-		scrollX = static_cast<int>(-playerStartX) + ResolutionX / 2;
-		scrollY = static_cast<int>(-playerStartY) + ResolutionY / 2;
+		CentreOnPlayer();
 
 		// Set mode to selection tool
 		editMode = EM_Select;
@@ -928,31 +1018,36 @@ void SimpleEditorProgram::LoadDialog()
 	}
 }
 
-void SimpleEditorProgram::Load(std::string filename)
+bool SimpleEditorProgram::Load(std::string filename, std::string& error)
 {
 	LevelFile lf;
-	lf.Load(filename.c_str());
+	if (!lf.Load(filename.c_str()))
+	{
+		error = lf.error;
+		TRACE("Load(%s) failed: %s", filename.c_str(), error.c_str());
+		return false;
+	}
 
 	// Player start position in level
-	playerStartX = lf.playerStartX;
-	playerStartY = lf.playerStartY;
-
-	int numObjects = lf.numWorldObjects;
+	playerStartX = static_cast<float>(lf.playerStartX);
+	playerStartY = static_cast<float>(lf.playerStartY);
 
 	// Geometry definitions for each platform
 	worldObjects.clear();
-	for (int i = 0; i < numObjects; i++)
+	for (const GeometryDefinition& def : lf.defs)
 	{
 		Platform p;
-		p.def = lf.defs[i];
+		p.def = def;
 		p.geom = sharedTools.CreateGeometry(p.def);
 		worldObjects.push_back(p);
 	}
 
 	// Name of background and mediumground
 	size_t numConverted;
-	mbstowcs_s(&numConverted, backgroundFilename, 1000, lf.backgroundFilename, 1000);
-	mbstowcs_s(&numConverted, mediumgroundFilename, 1000, lf.mediumgroundFilename, 1000);
+	mbstowcs_s(&numConverted, backgroundFilename, _countof(backgroundFilename), lf.backgroundFilename.c_str(), _TRUNCATE);
+	mbstowcs_s(&numConverted, mediumgroundFilename, _countof(mediumgroundFilename), lf.mediumgroundFilename.c_str(), _TRUNCATE);
+
+	return true;
 }
 
 // Save the game world
@@ -972,7 +1067,14 @@ void SimpleEditorProgram::SaveDialog()
 		SelectGeometry(worldObjects.end());
 
 		// Save the level
-		Save(StringFactory(file));
+		std::string error;
+		if (!Save(StringFactory(file), error))
+		{
+			std::wstring msg = L"Unable to save level:\n" + std::wstring(file) + L"\n\n" + std::wstring(error.begin(), error.end());
+			MessageBox(GetWindow(), msg.c_str(), L"Save Level", MB_ICONERROR | MB_OK);
+			CoTaskMemFree(file);
+			return;
+		}
 
 		// Store the filename of the level being edited
 		wcscpy_s(editFilename, file);
@@ -987,30 +1089,32 @@ void SimpleEditorProgram::SaveDialog()
 	}
 }
 
-void SimpleEditorProgram::Save(std::string filename)
+bool SimpleEditorProgram::Save(std::string filename, std::string& error)
 {
 	LevelFile lf;
 
 	// Player start position in level
-	lf.playerStartX = playerStartX;
-	lf.playerStartY = playerStartY;
-
-	// Number of geometry items
-	int s = worldObjects.size();
-	lf.numWorldObjects = s;
+	lf.playerStartX = static_cast<int>(playerStartX);
+	lf.playerStartY = static_cast<int>(playerStartY);
 
 	// Geometry definitions for each platform
 	for (auto it = worldObjects.begin(); it != worldObjects.end(); it++)
 	{
 		lf.defs.push_back((*it).def);
 	}
+	lf.numWorldObjects = static_cast<int>(lf.defs.size());
 
 	// Name of background and mediumground
-	size_t numConverted;
-	wcstombs_s(&numConverted, lf.backgroundFilename, 1000, backgroundFilename, 1000);//check params
-	wcstombs_s(&numConverted, lf.mediumgroundFilename, 1000, mediumgroundFilename, 1000);//check params
+	lf.backgroundFilename = StringFactory(backgroundFilename);
+	lf.mediumgroundFilename = StringFactory(mediumgroundFilename);
 
-	lf.Save(filename.c_str());
+	if (!lf.Save(filename.c_str()))
+	{
+		error = lf.error;
+		return false;
+	}
+
+	return true;
 }
 
 // Select geometry and do properties window processing
@@ -1102,6 +1206,10 @@ void SimpleEditorProgram::UpdateWindowTitle()
 	std::string title = StringFactory(editFilename);
 	title = title.substr(title.find_last_of("\\") + 1) + (fileChanged ? "*" : "") + " | " + StringFactory(WindowName);
 
+	// Only touch the window when the title actually changes
+	if (title == currentTitle) return;
+	currentTitle = title;
+
 	SetWindowTitle(title.c_str());
 }
 
@@ -1127,101 +1235,80 @@ void SimpleEditorProgram::CalculateSafeDrawArea(void)
 // Render the game world
 void SimpleEditorProgram::DrawScene()
 {
-	if (!IsRendererInit()) 
-	{ 
+	if (!IsRendererInit())
+	{
 		TRACE("Renderer is NOT Initialized!!");
-		return; 
+		return;
 	}
 
-	Clear(0, 0, 0, 255);
+	// Size of the drawing area (client area below the toolbar)
+	const int viewW = GetWidth();
+	const int viewH = GetHeight();
 
-	// Draw the background
-	Blt(background.hBitmap, 0, 0);
+	const COLORREF clearRef = GetColourRGB(GetBackgroundColour());
+	Clear(GetRValue(clearRef), GetGValue(clearRef), GetBValue(clearRef), 255);
 
-	// Set scroll amount
+	// Draw the background and 'mediumground' stretched over the view, as in the
+	// original editor (they don't scroll; they are only there for context)
+	Viewport.SetTransform(glm::mat4(1.0f));
+	if (background.hBitmap)
+		BltStretched(background.hBitmap, 0, 0, viewW, viewH);
+	if (mediumground.hBitmap)
+		BltStretched(mediumground.hBitmap, 0, 0, viewW, viewH);
+
+	// Set scroll amount (screen = world - scroll)
 	D2D1_POINT_2L scroll = snapToGrid(scrollX, scrollY);
 	Viewport.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
 
-	// Compute view rectangle in world coordinates for simple culling
-	const int viewLeft = -scroll.x;
-	const int viewTop = -scroll.y;
-	const int viewRight = viewLeft + ResolutionX;
-	const int viewBottom = viewTop + ResolutionY;
+	// View rectangle in world co-ordinates for culling
+	const float viewLeft = static_cast<float>(scroll.x);
+	const float viewTop = static_cast<float>(scroll.y);
+	const float viewRight = viewLeft + viewW;
+	const float viewBottom = viewTop + viewH;
+
 	// Draw the landscape objects
 	for (auto it = worldObjects.begin(); it != worldObjects.end(); it++)
 	{
-		D2D1_RECT_F bounds = it->geom.GetBounds();// glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
-		const GeometryDefinition& d = it->def;
+		const D2D1_RECT_F bounds = it->geom.GetBounds();
 
-		const int left = static_cast<int>(d.topLeftX);
-		const int top = static_cast<int>(d.topLeftY);
-		const int right = static_cast<int>(d.topLeftX + d.width * d.scaleX);
-		const int bottom = static_cast<int>(d.topLeftY + d.height * d.scaleY);
+		// Skip objects that are completely off screen
+		if (bounds.right < viewLeft || bounds.left > viewRight || bounds.bottom < viewTop || bounds.top > viewBottom)
+			continue;
 
-		// Simple AABB cull in world space
-		if (right < viewLeft || left > viewRight || bottom < viewTop || top > viewBottom)
+		SetBrush(surfaces[(int)it->def.surface].tile);
+		FillGeom(it->geom);
+
+		// Show movement indicators if the geometry can move
+		if (it->def.moving)
 		{
-			TRACE("OBJECT CULLED LEFT:%i TOP:%i RIGHT:%i BOTTOM:%i VIEWLEFT:%i VIEWTOP:%i VIEWRIGHT:%i VIEWBOTTOM:%i\n",
-				left, top, right, bottom,
-				viewLeft, viewTop, viewRight, viewBottom);
-			//continue;
-		}
+			GeometryDefinition& d = it->def;
 
-		//if (bounds.left < -scroll.x + ResolutionX && bounds.right >= -scroll.x
-		//	&& bounds.top < -scroll.y + ResolutionY && bounds.bottom >= -scroll.y)
-		{
-			SetBrush(surfaces[(int)it->def.surface].tile);
-			//it->geom.Fill();
-			FillGeom(it->geom);
+			SetBrush(Colour::LightBlue);
+			FillRoundedRectangleWH(static_cast<int>(d.topLeftX + d.moveBaseX - 5), d.topLeftY - 5, 10, 10, 5, 5);
+			FillRoundedRectangleWH(d.topLeftX - 5, static_cast<int>(d.topLeftY + d.moveBaseY - 5), 10, 10, 5, 5);
 
-			// Show movement indicators if the geometry can move
-			if (it->def.moving)
-			{
-				GeometryDefinition& d = it->def;
+			if (d.moveFuncX == MT_Linear)
+				LineWH(static_cast<int>(d.topLeftX + d.moveBaseX), d.topLeftY, static_cast<int>(d.moveAmplitudeX), 1, 3.f);
 
-				SetBrush(Colour::LightBlue);
-				FillRoundedRectangleWH(static_cast<int>(d.topLeftX + d.moveBaseX - 5), d.topLeftY - 5, 10, 10, 5, 5);
-				FillRoundedRectangleWH(d.topLeftX - 5, static_cast<int>(d.topLeftY + d.moveBaseY - 5), 10, 10, 5, 5);
+			else if (d.moveFuncX == MT_Cosine || d.moveFuncX == MT_Sine)
+				LineWH(static_cast<int>(d.topLeftX + d.moveBaseX - d.moveAmplitudeX), d.topLeftY, static_cast<int>(d.moveAmplitudeX * 2), 1, 3.f);
 
-				if (d.moveFuncX == MT_Linear)
-					LineWH(static_cast<int>(d.topLeftX + d.moveBaseX), d.topLeftY, static_cast<int>(d.moveAmplitudeX), 1, 3.f);
+			if (d.moveFuncY == MT_Linear)
+				LineWH(d.topLeftX, static_cast<int>(d.topLeftY + d.moveBaseY), 1, static_cast<int>(d.moveAmplitudeY), 3.f);
 
-				else if (d.moveFuncX == MT_Cosine || d.moveFuncX == MT_Sine)
-					LineWH(static_cast<int>(d.topLeftX + d.moveBaseX - d.moveAmplitudeX), d.topLeftY, static_cast<int>(d.moveAmplitudeX * 2), 1, 3.f);
-
-				if (d.moveFuncY == MT_Linear)
-					LineWH(d.topLeftX, static_cast<int>(d.topLeftY + d.moveBaseY), 1, static_cast<int>(d.moveAmplitudeY), 3.f);
-
-				else if (d.moveFuncY == MT_Cosine || d.moveFuncY == MT_Sine)
-					LineWH(d.topLeftX, static_cast<int>(d.topLeftY + d.moveBaseY - d.moveAmplitudeY), 1, static_cast<int>(d.moveAmplitudeY * 2), 3.f);
-			}
+			else if (d.moveFuncY == MT_Cosine || d.moveFuncY == MT_Sine)
+				LineWH(d.topLeftX, static_cast<int>(d.topLeftY + d.moveBaseY - d.moveAmplitudeY), 1, static_cast<int>(d.moveAmplitudeY * 2), 3.f);
 		}
 	}
 
 	// Draw the player
-	//player.Draw(hdcWindow, static_cast<int>(playerStartX), static_cast<int>(playerStartY));
-	Blt(player.hBitmap, static_cast<int>(playerStartX), static_cast<int>(playerStartY));// static_cast<int>(playerStartX) + 100, static_cast<int>(playerStartY) + 100);
+	if (player.hBitmap)
+		Blt(player.hBitmap, static_cast<int>(playerStartX), static_cast<int>(playerStartY));
 
-	// Draw the grid if needed
-	SetBrush(Colour::SlateGray);
-	Viewport.SetTransform(glm::mat4(1.0f));
-
-	if (useGrid)
-	{
-		for (int x = 0; x < ResolutionX; x += gridSizeX)
-			LineWH(x, 0, 0, ResolutionY, 0.3f);
-
-		for (int y = 0; y < ResolutionY; y += gridSizeY)
-			LineWH(0, y, ResolutionX, 0, 0.3f);
-	}
-
-	// Draw the currently created geometry if applicable
-	// Draw geometry that is currently being created
+	// Draw the geometry currently being created
 	if (createBox.left != -1)
 	{
-		Viewport.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
 		SetBrush(surfaces[(int)createPlatform.def.surface].tile);
-		//createPlatform.geom.Fill();
 		FillGeom(createPlatform.geom);
 
 		// Draw bounding box
@@ -1229,49 +1316,15 @@ void SimpleEditorProgram::DrawScene()
 		DrawRectangleWH(createPlatform.def.topLeftX, createPlatform.def.topLeftY,
 			static_cast<int>(createPlatform.def.width * createPlatform.def.scaleX),
 			static_cast<int>(createPlatform.def.height * createPlatform.def.scaleY));
-		//TRACE("DRAWING CREATE GEO");
-	}
-	else
-	{
-		//TRACE("NO DRAW CREATE GEO");
-	}
-
-	if (draw_debug_text)
-	{
-		sprintf_s(draw_str_buf, 1024, "WorldObjects: %llu", worldObjects.size());
-		const int textXOffset = 25;
-		const int textYOffset = 0;
-		Text(0 + textXOffset, 40 + textYOffset, draw_str_buf, Black, 0, 0);
-
-		Text(0 + textXOffset, 60 + textYOffset, mouse_geo_info_buf, Black, 0, 0);
-		Text(0 + textXOffset, 70 + textYOffset, mouse_geo_info_buf2, Black, 0, 0);
-
-		Text(0 + textXOffset, 80 + textYOffset, mode_change_info_buf, Black, 0, 0);
-
-		Text(0 + textXOffset, 100 + textYOffset, debug_info_buf, Black, 0, 0);
 	}
 
 	// Draw bounding box of currently selected item
 	SetBrush(Colour::White);
 
-	Viewport.SetTransform(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(scroll.x), static_cast<float>(scroll.y), 0.0f)));
-
 	// (geometry)
 	if (selectedGeom)
 	{
-		/*
-				// Prefer geometry bounds if available; fall back to def extents
-		// NOTE: selectedGeom->geom.GetBounds(...) is TODO in original code, so use def values here.
-		const GeometryDefinition& sd = selectedGeom->def;
-		int left = static_cast<int>(sd.topLeftX);
-		int top = static_cast<int>(sd.topLeftY);
-		int right = static_cast<int>(sd.topLeftX + sd.width * sd.scaleX);
-		int bottom = static_cast<int>(sd.topLeftY + sd.height * sd.scaleY);
-
-		DrawRectangle(left, top, right, bottom);
-		DrawRectangle(left - 1, top - 1, right + 1, bottom + 1);
-		*/
-		D2D1_RECT_F b = selectedGeom->geom.GetBounds();// glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(-scroll.x), static_cast<float>(-scroll.y), 0.0f)));
+		D2D1_RECT_F b = selectedGeom->geom.GetBounds();
 
 		DrawRectangle(static_cast<int>(b.left), static_cast<int>(b.top), static_cast<int>(b.right), static_cast<int>(b.bottom));
 		DrawRectangle(static_cast<int>(b.left) - 1, static_cast<int>(b.top) - 1, static_cast<int>(b.right) + 1, static_cast<int>(b.bottom) + 1);
@@ -1284,44 +1337,75 @@ void SimpleEditorProgram::DrawScene()
 		DrawRectangleWH(static_cast<int>(playerStartX - 1), static_cast<int>(playerStartY - 1), playerW + 2, playerH + 2);
 	}
 
-	// Instructions
+	// Everything below is drawn in screen space
 	Viewport.SetTransform(glm::mat4(1.0f));
 
-	SetBrush(Colour::White);
-	SetTextFormat(MakeTextFormat(L"Verdana", 14.0f));
+	// Draw the grid if needed, aligned to world co-ordinates
+	if (useGrid)
+	{
+		SetBrush(Colour::SlateGray);
+
+		const int startX = ((-scroll.x) % gridSizeX + gridSizeX) % gridSizeX;
+		const int startY = ((-scroll.y) % gridSizeY + gridSizeY) % gridSizeY;
+
+		for (int x = startX; x < viewW; x += gridSizeX)
+			LineWH(x, 0, 0, viewH, 0.3f);
+
+		for (int y = startY; y < viewH; y += gridSizeY)
+			LineWH(0, y, viewW, 0, 0.3f);
+	}
+
+	// Instructions (built-in 8x8 font)
+	const int lineH = 16;
+	const int charW = 8;
+	const int margin = 10;
+
+	// Right edge of the visible drawing area (the properties window covers the right side)
+	const bool propsVisible = hwndGeomProperties && IsWindowVisible(hwndGeomProperties);
+	const int rightEdge = viewW - (propsVisible ? 140 : 0) - margin;
 
 	if (editMode == EM_Select)
 	{
-		const int textXOffset = 0;
-		const int textYOffset = 250;
-		Text(25 + textXOffset, 40 + textYOffset, "Press F to bring object to front", Black,0,0);
-		Text(25 + textXOffset, 60 + textYOffset, "Press B to push object to back", Black, 0, 0);
-		Text(25 + textXOffset, 80 + textYOffset, "Press DELETE to delete object", Black, 0, 0);
-		Text(25 + textXOffset, 100 + textYOffset, "Drag with left button to distort object", Black, 0, 0);
-		Text(25 + textXOffset, 120 + textYOffset, "Hold mouse wheel to move selected object", Black, 0, 0);
-		Text(25 + textXOffset, 140 + textYOffset, "Change surface type drop-down to re-surface object", Black, 0, 0);
+		const char* lines[] = {
+			"Press F to bring object to front",
+			"Press B to push object to back",
+			"Press DELETE to delete object",
+			"Drag with left button to distort object",
+			"Hold mouse wheel to move selected object",
+			"Change surface type drop-down to re-surface object"
+		};
+		for (int i = 0; i < _countof(lines); i++)
+			Text(margin + 15, margin + i * lineH, lines[i], Colour::White, 0, 0);
 	}
 
 	if (editMode == EM_NewGeom)
-	{
-		const int textXOffset = 25;
-		const int textYOffset = 250;
-		Text(25 + textXOffset, 40 + textYOffset, "Drag with left button to create geometry", Black, 0, 0);
-	}
-
-	SetTextFormat(MakeTextFormat(L"Verdana", 14.0f, DWRITE_TEXT_ALIGNMENT_TRAILING));
+		Text(margin + 15, margin, "Drag with left button to create geometry", Colour::White, 0, 0);
 
 	{
-		const int textXOffset = 25;
-		const int textYOffset = 120;
-		Text(0 + textXOffset, 40 + textYOffset, "RMB (hold) - pan view", Colour::Black, ResolutionX - 10, ResolutionY);
-		Text(0 + textXOffset, 60 + textYOffset, "G - toggle grid", Colour::Black, ResolutionX - 10, ResolutionY);
-		Text(0 + textXOffset, 80 + textYOffset, "S - snap sel. to nearest plane / rot 90", Colour::Black, ResolutionX - 10, ResolutionY);
-		Text(0 + textXOffset, 100 + textYOffset,"P - centre on player", Colour::Black, ResolutionX - 10, ResolutionY);
-		Text(0 + textXOffset, 120 + textYOffset, "D - toggle debug text", Colour::Black, ResolutionX - 10, ResolutionY);
+		const char* lines[] = {
+			"RMB (hold) - pan view",
+			"G - toggle grid",
+			"S - snap sel. to nearest plane / rot 90",
+			"P - centre on player",
+			"D - toggle debug text"
+		};
+		for (int i = 0; i < _countof(lines); i++)
+		{
+			const int x = rightEdge - static_cast<int>(strlen(lines[i])) * charW;
+			Text(x, margin + i * lineH, lines[i], Colour::White, 0, 0);
+		}
 	}
-	// Update window title
-	UpdateWindowTitle();
+
+	if (draw_debug_text)
+	{
+		const int y = viewH - 5 * lineH - margin;
+		sprintf_s(draw_str_buf, 1024, "WorldObjects: %llu  Scroll: %i,%i", (unsigned long long)worldObjects.size(), scroll.x, scroll.y);
+		Text(margin, y, draw_str_buf, Colour::Yellow, 0, 0);
+		Text(margin, y + lineH, mouse_geo_info_buf, Colour::Yellow, 0, 0);
+		Text(margin, y + lineH * 2, mouse_geo_info_buf2, Colour::Yellow, 0, 0);
+		Text(margin, y + lineH * 3, mode_change_info_buf, Colour::Yellow, 0, 0);
+		Text(margin, y + lineH * 4, debug_info_buf, Colour::Yellow, 0, 0);
+	}
 
 	DebugLoop(2);
 }
@@ -1329,6 +1413,7 @@ void SimpleEditorProgram::DrawScene()
 void SimpleEditorProgram::Invalidate(void)
 {
 	DrawScene();
+	UpdateWindowTitle();
 	InvalidateRect(WindowHandle, NULL, FALSE);
 	RedrawWindow(WindowHandle, NULL, NULL, RDW_INVALIDATE | RDW_INTERNALPAINT | RDW_UPDATENOW);
 }
@@ -1392,7 +1477,7 @@ void SimpleEditorProgram::DebugLoop(int state)
 				// Create default platform definition
 		//GeometryDefinition& cp = debugGeoDef;
 		//memset(&cp, 0, sizeof(GeometryDefinition));
-		memset(&debugGeoDef, 0, sizeof(GeometryDefinition));
+		debugGeoDef.Reset();
 		debugGeoDef.surface = SurfaceType::Normal;
 		debugGeoDef.topLeftX = 100;
 		debugGeoDef.topLeftY = 100;

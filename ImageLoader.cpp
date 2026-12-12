@@ -116,7 +116,9 @@ SDL_Surface* LoadImageFile(const char* filename, int* out_w, int* out_h, int* ou
 {
 	//FIBITMAP* fib = GenericLoader(filename, 0);
 	int w, h, c;
-	unsigned char* data = GenericLoader(filename, &w, &h, &c, 4);
+	// stbi_load always returns 'desired' channels per pixel; 'c' is only the file's original channel count
+	const int desired = 4;
+	unsigned char* data = GenericLoader(filename, &w, &h, &c, desired);
 	if (data == NULL)
 	{
 		TRACE("LoadIMageFile(%s) - Unable to load");
@@ -124,7 +126,7 @@ SDL_Surface* LoadImageFile(const char* filename, int* out_w, int* out_h, int* ou
 	}
 	//if (NULL == fib)return NULL;
 
-	SDL_Surface* surf = STB_IMAGE_2_SDL(data, w, h, c);
+	SDL_Surface* surf = STB_IMAGE_2_SDL(data, w, h, desired);
 	//FreeImage_Unload(fib);
 	if (NULL == surf)
 	{
